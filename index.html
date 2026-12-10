@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive Teaching Module: Visualizing Maxwell's Equations</title>
+<style>
+:root{
+  --teal:#1F6F73; --teal-l:#E3F1F1; --white:#FFFFFF; --ink:#0B2A2C; --ink2:#2B4A4C;
+  --scene:#0D1F21; --chip:rgba(9,24,26,.88);
+  --e:#FF6A3D; --b:#3CC8FF; --out:#4CC38A; --in:#B07EE8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--white);color:var(--ink);
+  display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;font-size:15px;line-height:1.55}
+button,input,select{font-family:inherit;font-size:inherit}
+:focus-visible{outline:3px solid #FFFFFF;outline-offset:2px;box-shadow:0 0 0 5px var(--teal)}
+#panel :focus-visible,#pretrain :focus-visible,#help :focus-visible{outline:3px solid var(--teal);box-shadow:0 0 0 5px #FFFFFF}
+
+/* top bar and module tabs */
+header{background:var(--teal);color:var(--white);display:flex;align-items:center;gap:14px;padding:6px 12px;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;font-weight:700;white-space:nowrap}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;flex:1;min-width:0}
+#tabs button{background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+#tabs button[aria-selected="true"]{background:var(--white);color:var(--teal);font-weight:700;border-color:var(--white)}
+#tabs .k{display:inline-block;min-width:1.2em;font-weight:700}
+
+/* main layout: panel at the reading start (right), scene beside it */
+main{flex:1;min-height:0;display:grid;grid-template-columns:390px 1fr}
+#panel{background:var(--teal-l);overflow-y:auto;padding:12px 14px 18px;border-inline-end:2px solid var(--teal)}
+#sceneWrap{position:relative;overflow:hidden;background:var(--scene);outline:none;min-height:0}
+#sceneWrap:focus-visible{box-shadow:inset 0 0 0 3px #FFFFFF}
+#scene{position:absolute;inset:0}
+#scene canvas{display:block;touch-action:none;cursor:grab}
+#scene canvas:active{cursor:grabbing}
+
+/* panel content */
+#panel h2{font-size:1.12rem;margin:0 0 8px;color:var(--teal)}
+.eq{direction:ltr;unicode-bidi:isolate;text-align:center;font-family:'Cambria Math','STIX Two Math','Latin Modern Math','Times New Roman',serif;
+  font-size:1.38rem;background:var(--white);border:1px solid #9CC6C7;border-radius:10px;padding:10px 6px;color:#0B2A2C;line-height:2}
+.eq.multi{font-size:1.18rem}
+.eq .eqsub{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:.78rem;font-weight:700;color:var(--teal);text-align:start;margin:8px 0 0;letter-spacing:.02em}
+.eq div.small{font-size:.95rem}
+.eq b{font-weight:700;font-style:normal}
+.eq sub{font-size:.62em}
+.eq .op{margin:0 .25em}
+.term{padding:1px 5px;border-radius:6px;border-bottom:2px dotted var(--teal);cursor:pointer;transition:background .15s}
+.term:hover{background:#D3EAEA}
+.term.active{background:var(--teal);color:#FFFFFF;box-shadow:0 0 0 3px rgba(31,111,115,.30),0 0 14px 2px rgba(31,111,115,.65);border-bottom-color:transparent}
+details.diff{margin:6px 0 4px}
+details.diff summary{cursor:pointer;color:var(--teal);font-weight:600}
+details.diff .eq{font-size:1.15rem;margin-top:6px}
+.ro-note{font-size:.82rem;color:var(--ink2);margin:10px 0 4px}
+.ro{display:flex;justify-content:space-between;gap:8px;align-items:baseline;background:var(--white);border-radius:8px;padding:4px 10px;margin:4px 0;border-inline-start:4px solid var(--teal)}
+.ro span{font-size:.9rem}
+.ro b{direction:ltr;unicode-bidi:isolate;font-family:Consolas,'Courier New',monospace;font-size:1rem;white-space:nowrap}
+.ro.sub{border-inline-start-color:#9CC6C7}
+.ro.sum{background:#CFE7E7}
+fieldset{border:1px solid #9CC6C7;border-radius:10px;margin:10px 0;padding:6px 10px 10px;background:rgba(255,255,255,.55)}
+legend{font-weight:700;color:var(--teal);padding:0 4px}
+.sl{display:block;margin:6px 0 2px;font-size:.92rem}
+.sl input[type=range]{width:100%;accent-color:var(--teal)}
+.sl output{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;font-weight:700;margin-inline-start:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.seg label{background:var(--white);border:1px solid #9CC6C7;border-radius:8px;padding:2px 8px;cursor:pointer;font-size:.9rem}
+.seg input{accent-color:var(--teal)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.btn{background:var(--teal);color:var(--white);border:none;border-radius:8px;padding:5px 11px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--white);color:var(--teal);border:1.5px solid var(--teal)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.hint{font-size:.85rem;color:var(--ink2);margin:4px 0}
+.chk{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}.chk input{accent-color:var(--teal);width:16px;height:16px}
+#graph{width:100%;height:120px;background:#0D1F21;border-radius:8px;display:block;margin-top:6px}
+.graphkey{font-size:.82rem;color:var(--ink2);display:flex;gap:14px;flex-wrap:wrap}
+
+/* scene toolbar */
+#toolbar{position:absolute;top:8px;inset-inline-start:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:6;max-width:calc(100% - 16px)}
+#toolbar button{background:var(--chip);color:#FFFFFF;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:.88rem}
+#toolbar button[aria-pressed="true"]{background:var(--teal);border-color:#FFFFFF}
+#toolbar button:disabled{opacity:.5;cursor:not-allowed}
+
+/* labels with leader lines */
+#labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+#leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#leaders line{stroke:#E8F2F2;stroke-width:1.2;opacity:.85}
+#leaders circle{fill:#E8F2F2}
+#leaders .cardline{stroke:#FFFFFF;stroke-dasharray:4 3}
+.lbl{position:absolute;transform:translate(-50%,-50%);background:var(--chip);color:#FFFFFF;border:1px solid rgba(255,255,255,.35);
+  border-radius:7px;padding:1px 8px;font-size:.82rem;white-space:nowrap;transition:opacity .15s}
+.lbl.dim{opacity:.28}
+.lbl.glow{border-color:#FFFFFF;box-shadow:0 0 0 2px rgba(31,111,115,.9),0 0 12px rgba(227,241,241,.55)}
+.lbl.kbd{outline:2px dashed #FFFFFF;outline-offset:2px}
+.lbl .num{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace}
+.lbl.E{border-inline-start:4px solid var(--e)}
+.lbl.B{border-inline-start:4px solid var(--b)}
+#termLink{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:20}
+#termLink line{stroke:var(--teal);stroke-width:2;stroke-dasharray:6 4;opacity:.9}
+#termLink circle{fill:none;stroke:#FFFFFF;stroke-width:2}
+
+/* object card and tour card */
+.card{position:absolute;z-index:8;background:#FFFFFF;color:var(--ink);border-radius:10px;border:2px solid var(--teal);
+  padding:8px 12px;max-width:290px;font-size:.9rem;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.card .x{position:absolute;top:2px;inset-inline-end:4px;background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--teal);padding:0 4px}
+#infoCard p{margin:0 0 0 18px}
+#tourCard{left:50%;transform:translateX(-50%);bottom:52px;max-width:min(420px,calc(100% - 24px));width:420px}
+#tourCard .step{font-size:.8rem;color:var(--teal);font-weight:700}
+#tourCard p{margin:4px 0 8px}
+#tourCard .row{display:flex;gap:6px;justify-content:space-between}
+
+/* legend */
+#legend{position:absolute;bottom:8px;inset-inline-end:8px;z-index:5;background:var(--chip);color:#FFFFFF;border-radius:10px;
+  border:1px solid rgba(255,255,255,.3);max-width:290px;font-size:.72rem;line-height:1.4;max-height:calc(100% - 70px);overflow:auto}
+#legend summary{cursor:pointer;padding:4px 10px;font-weight:700}
+#legend ul{list-style:none;margin:0;padding:0 10px 8px}
+#legend li{display:flex;align-items:center;gap:8px;margin:3px 0}
+#legend svg{flex:none}
+#legend .note{opacity:1;color:#D7E6E6;display:block}
+#disclaim{position:absolute;bottom:8px;inset-inline-start:8px;z-index:4;color:#D7E6E6;font-size:.74rem;background:var(--chip);border-radius:8px;padding:2px 8px;max-width:45%}
+
+footer{background:var(--teal);color:#FFFFFF;text-align:center;font-size:.85rem;padding:3px 8px}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(6,20,21,.78);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.overlay[hidden]{display:none}
+.dialog{background:#FFFFFF;color:var(--ink);border-radius:14px;max-width:880px;width:100%;max-height:100%;overflow:auto;padding:18px 22px;border-top:8px solid var(--teal)}
+.dialog h2{margin:0 0 4px;color:var(--teal)}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:12px 0}
+.terms div{background:var(--teal-l);border-radius:10px;padding:8px 12px}
+.terms h3{margin:0 0 2px;font-size:1rem;color:var(--teal)}
+.terms p{margin:0;font-size:.9rem}
+.mono{direction:ltr;unicode-bidi:isolate;font-family:'Cambria Math','Times New Roman',serif}
+kbd{background:var(--teal-l);border:1px solid #9CC6C7;border-radius:4px;padding:0 5px;font-family:Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+#help table{border-collapse:collapse;width:100%}
+#help td{border-bottom:1px solid #D3E5E5;padding:4px 6px;font-size:.92rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#nothree{position:fixed;inset:auto 0 40px 0;margin:auto;max-width:520px;background:#FFFFFF;border:3px solid var(--teal);border-radius:10px;padding:12px;z-index:60}
+
+@media (max-width:860px){
+  main{display:flex;flex-direction:column}
+  #sceneWrap{order:0;flex:none;height:56vh;height:56dvh}
+  #panel{order:1;flex:1;border-inline-end:none;border-top:2px solid var(--teal)}
+  header{padding:4px 8px;gap:4px}
+  header h1{font-size:.95rem;flex-basis:100%;white-space:normal}
+  #tabs{flex-basis:100%}
+  #tabs button{padding:2px 8px;font-size:.85rem}
+  #toolbar button{padding:2px 7px;font-size:.78rem}
+  footer .fx{display:none}
+  .lbl{font-size:.7rem;padding:0 5px}
+  #legend{max-width:62%;font-size:.72rem}
+  #disclaim{max-width:40%;font-size:.66rem}
+  #tourCard{bottom:8px}
+  .card{max-width:230px;font-size:.84rem}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+
+/* numbered top navigation */
+#viewsNav{display:flex;gap:6px;flex-wrap:wrap}
+#viewsNav button{display:flex;align-items:center;gap:7px;background:transparent;color:#FFFFFF;border:1px solid rgba(255,255,255,.55);border-radius:10px;padding:4px 12px 4px 6px;cursor:pointer;font-size:.95rem}
+#viewsNav .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#FFFFFF;color:var(--teal);font-weight:700;font-size:.8rem}
+#viewsNav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#viewsNav button[aria-selected="true"]{background:#FFFFFF;color:var(--teal);font-weight:700}
+#viewsNav button[aria-selected="true"] .num{background:var(--teal);color:#FFFFFF}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.view[hidden]{display:none}
+.page{flex:1;overflow-y:auto;background:#FFFFFF}
+.page-inner{max-width:1040px;margin:0 auto;padding:18px 22px 34px}
+.page h2{color:var(--teal);margin:0 0 6px;font-size:1.45rem}
+.page h3{color:var(--teal);margin:22px 0 8px;font-size:1.12rem}
+.page p,.page li{max-width:75ch}
+.lead{font-size:1.02rem;color:var(--ink2)}
+.outcomes{padding-left:22px}
+.outcomes li{margin:4px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:0;list-style:none;counter-reset:st}
+.steps li{background:var(--teal-l);border-radius:10px;padding:10px 12px 10px 46px;position:relative;counter-increment:st}
+.steps li::before{content:counter(st);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#FFFFFF;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.eqcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.eqcard{border:1px solid #9CC6C7;border-radius:12px;padding:12px 14px;background:var(--teal-l)}
+.eqcard h4{margin:0 0 6px;color:var(--teal);font-size:1rem}
+.eqcard .eq{font-size:1.15rem;line-height:1.7;margin:6px 0}
+.eqcard .eq.d{font-size:1rem;background:transparent;border:none;padding:0;color:var(--ink2)}
+.eqcard p{margin:6px 0;font-size:.93rem}
+.symbols{border-collapse:collapse}
+.symbols td{border-bottom:1px solid #D3E5E5;padding:4px 10px;font-size:.93rem;vertical-align:top}
+.symbols td:first-child{font-family:'Cambria Math','STIX Two Math','Times New Roman',serif;white-space:nowrap;font-size:1.05rem}
+.notes li{margin:5px 0;font-size:.95rem}
+#modbar{background:var(--teal-l);border-bottom:2px solid var(--teal);padding:6px 10px}
+#modbar #tabs button{color:var(--teal);border-color:var(--teal);background:#FFFFFF}
+#modbar #tabs button[aria-selected="true"]{background:var(--teal);color:#FFFFFF}
+.next-row{margin-top:22px}
+.page .terms h3{margin:0 0 2px;font-size:1rem}
+@media (max-width:860px){
+  #viewsNav{flex-basis:100%}
+  #viewsNav button{padding:3px 8px 3px 4px;font-size:.82rem}
+  #viewsNav svg{display:none}
+  .page-inner{padding:14px 14px 28px}
+}
+.qscore{position:sticky;top:0;z-index:2;background:var(--teal);color:#FFFFFF;border-radius:10px;padding:6px 12px;font-weight:700;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+.quiz{list-style:none;padding:0;margin:0;counter-reset:q}
+.quiz>li{max-width:none;border:1px solid #9CC6C7;border-radius:12px;background:var(--teal-l);padding:10px 14px;margin:0 0 12px;counter-increment:q}
+.quiz fieldset{border:none;margin:0;padding:0}
+.quiz legend{font-weight:700;color:var(--ink);padding:0;margin-bottom:4px;font-size:1rem}
+.quiz legend::before{content:"Q" counter(q) ". ";color:var(--teal)}
+.quiz .tag{font-size:.78rem;color:var(--ink2);margin:0 0 6px}
+.quiz label{display:flex;gap:8px;align-items:flex-start;background:#FFFFFF;border:1.5px solid #C5DCDD;border-radius:8px;padding:6px 10px;margin:5px 0;cursor:pointer}
+.quiz label:hover{border-color:var(--teal)}
+.quiz input{accent-color:var(--teal);margin-top:3px}
+.quiz label.right{border-color:#1E7B4A;background:#E6F5EC}
+.quiz label.wrong{border-color:#B3261E;background:#FBE9E7}
+.quiz label .mk{margin-inline-start:auto;font-weight:700;white-space:nowrap}
+.quiz label.right .mk{color:#1E7B4A}.quiz label.wrong .mk{color:#B3261E}
+.quiz fieldset:disabled label{cursor:default}
+.quiz .fb{margin:8px 0 2px;padding:8px 10px;border-radius:8px;background:#FFFFFF;border-inline-start:4px solid var(--teal);font-size:.93rem}
+.quiz .fb b.ok{color:#1E7B4A}.quiz .fb b.no{color:#B3261E}
+.quiz .fb .btn{margin-top:6px;font-size:.85rem}
+.qresult{border:2px solid var(--teal);border-radius:12px;padding:12px 14px;margin:6px 0 10px;background:#FFFFFF}
+.qresult h3{margin:0 0 4px}
+.qhint{font-size:.85rem;color:var(--ink2)}
+#view-quiz :focus-visible{outline:3px solid var(--teal);box-shadow:0 0 0 5px #FFFFFF}
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive Teaching Module: Visualizing Maxwell’s Equations</h1>
+  <nav id="viewsNav" role="tablist" aria-label="Sections">
+    <button role="tab" id="nav-start" data-view="start" aria-controls="view-start" aria-selected="true"><span class="num">1</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/></svg><span>Start here</span></button>
+    <button role="tab" id="nav-sim" data-view="sim" aria-controls="view-sim" aria-selected="false"><span class="num">2</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 21.5V12"/><path d="M20.5 7.3L12 12 3.5 7.3"/></svg><span>Simulator</span></button>
+    <button role="tab" id="nav-physics" data-view="physics" aria-controls="view-physics" aria-selected="false"><span class="num">3</span><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="5.5" ry="3.4"/><path d="M15.5 3c-2.2 0-2.8 1.6-3.1 4.2l-.9 9.6C11.2 19.4 10.6 21 8.4 21"/></svg><span>Physics</span></button>
+    <button role="tab" id="nav-quiz" data-view="quiz" aria-controls="view-quiz" aria-selected="false"><span class="num">4</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4" width="15" height="17.5" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span>Assessment</span></button>
+    <button role="tab" id="nav-help" data-view="help" aria-controls="view-help" aria-selected="false"><span class="num">5</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg><span>Help</span></button>
+  </nav>
+</header>
+
+<section class="view" id="view-start" role="tabpanel" aria-labelledby="nav-start">
+ <div class="page"><div class="page-inner">
+  <h2 tabindex="-1">1 · Start here</h2>
+  <p class="lead">This interactive session turns the four Maxwell equations into fields you can see, move and measure in 3D. Read the six key terms below, then open the simulator.</p>
+  <p class="hint">Schematic simulation in normalised units (ε₀ = μ₀ = c = 1), not to scale. Readouts are relative values, not SI measurements.</p>
+  <h3>After this session you will be able to</h3>
+  <ol class="outcomes">
+    <li>State each of the four Maxwell equations in integral form and describe its physical meaning in words.</li>
+    <li>Interpret electric and magnetic field patterns in 3D and relate them to their sources: charges, currents and changing fields.</li>
+    <li>Link the flux and circulation terms to a visible surface or loop, and recognise when the net flux or circulation is zero or non-zero.</li>
+    <li>Explain how a changing electric field produces a magnetic field and vice versa, and how this coupling gives rise to a self-sustaining electromagnetic wave.</li>
+  </ol>
+  <h3>Six key terms</h3>
+  <div class="terms">
+    <div><h3>Electric field <span class="mono">E</span></h3><p>The force per unit positive charge at each point. A vector with magnitude and direction, produced by charges and by changing magnetic fields.</p></div>
+    <div><h3>Magnetic field <span class="mono">B</span></h3><p>A vector field that exerts a force on moving charges. It is produced by currents and by changing electric fields, and its lines are always closed.</p></div>
+    <div><h3>Flux <span class="mono">Φ = ∫ F·dA</span></h3><p>The sum of the field’s component normal to a surface times the area elements. Positive where the field leaves the surface, negative where it enters.</p></div>
+    <div><h3>Circulation <span class="mono">∮ F·dl</span></h3><p>The sum of the field’s component along a closed path. It is non-zero when the field “wraps around” the path.</p></div>
+    <div><h3>Divergence and curl <span class="mono">∇·F , ∇×F</span></h3><p>Divergence: net outward flux from a tiny volume divided by its volume. Curl: circulation around a tiny loop divided by its area. They are the point-by-point forms of flux and circulation.</p></div>
+    <div><h3>Displacement current <span class="mono">ε₀ dΦ<sub>E</sub>/dt</span></h3><p>The term Maxwell added: the rate of change of electric flux. It is not moving charge, yet it produces a magnetic field just as a current does.</p></div>
+  </div>
+  <h3>How to explore</h3>
+  <ol class="steps">
+    <li>In <b>2 Simulator</b>, pick a module from the numbered bar, from Gauss’s law (1) to the electromagnetic wave (5).</li>
+    <li>Press <b>Guided tour</b> and step through it at your own pace with Next and Previous.</li>
+    <li>Hover or select a term of the equation to light up its part of the scene, and click any object to read its card.</li>
+    <li>Drag charges, surfaces, loops and the test-charge probe, and watch the readouts respond.</li>
+  </ol>
+  <div class="btns next-row"><button class="btn" id="startBtn">Start exploring → 2 Simulator</button></div>
+ </div></div>
+</section>
+
+<section class="view" id="view-sim" role="tabpanel" aria-labelledby="nav-sim" hidden>
+  <div id="modbar">
+  <nav id="tabs" role="tablist" aria-label="Modules">
+    <button role="tab" data-tab="0" aria-selected="true"><span class="k">1</span> Gauss’s law (E)</button>
+    <button role="tab" data-tab="1" aria-selected="false"><span class="k">2</span> Gauss’s law (B)</button>
+    <button role="tab" data-tab="2" aria-selected="false"><span class="k">3</span> Faraday’s law</button>
+    <button role="tab" data-tab="3" aria-selected="false"><span class="k">4</span> Ampère–Maxwell law</button>
+    <button role="tab" data-tab="4" aria-selected="false"><span class="k">5</span> EM wave</button>
+  </nav>
+  </div>
+  <main>
+  <aside id="panel" aria-label="Equation and controls">
+    <h2 id="modTitle"></h2>
+    <div class="eq" id="eqMain" aria-label="Equation in integral form"></div>
+    <details class="diff"><summary>Differential form</summary><div class="eq" id="eqDiff"></div></details>
+    <div id="readouts" aria-live="off"></div>
+    <div id="controls"></div>
+    <div class="btns"><button class="btn" id="tourBtn">Guided tour — N</button></div>
+  </aside>
+  <section id="sceneWrap" tabindex="0" aria-label="3D scene. Arrow keys rotate, + and − zoom, Tab moves between draggable objects, Shift with the arrow keys moves the selected one, Escape leaves.">
+    <div id="scene"></div>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="toolbar" role="toolbar" aria-label="Scene tools">
+      <button id="viewBtn" aria-pressed="false">Field lines</button>
+      <button id="playBtn" aria-pressed="true">Pause</button>
+      <button id="stepBtn" hidden>Next step</button>
+      <button id="camBtn">Reset view</button>
+    </div>
+    <div class="card" id="infoCard" hidden role="status" aria-live="polite"><button class="x" id="infoClose" aria-label="Close">×</button><p id="infoText"></p></div>
+    <div class="card" id="tourCard" hidden role="region" aria-live="polite" aria-label="Guided tour">
+      <button class="x" id="tourClose" aria-label="End tour">×</button>
+      <div class="step" id="tourStep"></div>
+      <p id="tourText"></p>
+      <div class="row"><button class="btn ghost" id="tourPrev">Previous — P</button><button class="btn" id="tourNext">Next — N</button></div>
+    </div>
+    <aside id="legend" aria-label="Legend">
+      <details id="legendDetails" open>
+        <summary>Legend</summary>
+        <ul>
+          <li><svg width="46" height="16" viewBox="0 0 46 16" aria-hidden="true"><line x1="2" y1="8" x2="30" y2="8" stroke="#FF6A3D" stroke-width="3"/><polygon points="30,2 44,8 30,14" fill="#FF6A3D"/></svg><span><b>E</b> electric field: orange, solid cone head</span></li>
+          <li><svg width="46" height="16" viewBox="0 0 46 16" aria-hidden="true"><line x1="2" y1="8" x2="44" y2="8" stroke="#3CC8FF" stroke-width="3"/><ellipse cx="30" cy="8" rx="2.5" ry="6" fill="none" stroke="#3CC8FF" stroke-width="2"/><ellipse cx="37" cy="8" rx="2.5" ry="6" fill="none" stroke="#3CC8FF" stroke-width="2"/></svg><span><b>B</b> magnetic field: blue, double-ring head</span></li>
+          <li><svg width="46" height="16" viewBox="0 0 46 16" aria-hidden="true"><circle cx="12" cy="8" r="7" fill="#C3C9CB"/><text x="12" y="12.5" font-size="12" text-anchor="middle" fill="#111" font-weight="700">+</text><circle cx="34" cy="8" r="7" fill="#C3C9CB"/><text x="34" y="12.5" font-size="12" text-anchor="middle" fill="#111" font-weight="700">−</text></svg><span>Positive / negative charge; all physical objects are grey</span></li>
+          <li><svg width="46" height="16" viewBox="0 0 46 16" aria-hidden="true"><defs><pattern id="stip" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#B07EE8"/><rect x="2" y="2" width="2" height="2" fill="#B07EE8"/></pattern></defs><rect x="1" y="2" width="20" height="12" fill="#4CC38A"/><rect x="25" y="2" width="20" height="12" fill="url(#stip)"/></svg><span>Local flux outward: solid green; inward: stippled purple</span></li>
+          <li><svg width="46" height="16" viewBox="0 0 46 16" aria-hidden="true"><line x1="2" y1="8" x2="36" y2="8" stroke="#EEEEEE" stroke-width="3"/><polygon points="34,3 44,8 34,13" fill="#EEEEEE"/></svg><span>White: a closed path and its direction, a current, or the propagation direction</span></li>
+          <li><span class="note">Arrow length and opacity use a clamped log scale: <span class="mono">L ∝ ln(1+|F|/F<sub>ref</sub>)/ln 26</span>, between 12% and 100% of the grid spacing. Wave and capacitor gap: linear.</span></li>
+          <li><span class="note">Field lines are a representation, not physical objects; in 3D their density is only an approximate guide to strength.</span></li>
+        </ul>
+      </details>
+    </aside>
+    <div id="disclaim">Schematic, not to scale. Normalised units (ε₀ = μ₀ = c = 1); readouts are relative, not SI measurements.</div>
+  </section>
+</main>
+</section>
+
+<section class="view" id="view-physics" role="tabpanel" aria-labelledby="nav-physics" hidden>
+ <div class="page"><div class="page-inner">
+  <h2 tabindex="-1">3 · Physics</h2>
+  <p class="lead">The four equations in vacuum form, what each one says in words, and how the simulator models them.</p>
+  <div class="eqcards">
+    <div class="eqcard"><h4>1 · Gauss’s law for electricity</h4>
+      <div class="eq">∮<sub>S</sub> <b>E</b> · d<b>A</b> = Q<sub>enc</sub> / ε₀</div><div class="eq d">∇ · <b>E</b> = ρ / ε₀</div>
+      <p>The net electric flux out of any closed surface equals the charge inside it divided by ε₀. Charges are where E lines begin (+) and end (−); a charge outside the surface adds zero net flux.</p>
+      <button class="btn ghost" data-open="0">Open in the simulator</button></div>
+    <div class="eqcard"><h4>2 · Gauss’s law for magnetism</h4>
+      <div class="eq">∮<sub>S</sub> <b>B</b> · d<b>A</b> = 0</div><div class="eq d">∇ · <b>B</b> = 0</div>
+      <p>The net magnetic flux through any closed surface is zero. B lines have no beginning or end, because there are no magnetic monopoles.</p>
+      <button class="btn ghost" data-open="1">Open in the simulator</button></div>
+    <div class="eqcard"><h4>3 · Faraday’s law</h4>
+      <div class="eq">∮<sub>C</sub> <b>E</b> · d<b>l</b> = − dΦ<sub>B</sub> / dt</div><div class="eq d">∇ × <b>E</b> = − ∂<b>B</b> / ∂t</div>
+      <p>A changing magnetic flux through a loop produces an electric field that circulates around it; that circulation is the EMF. The minus sign is Lenz’s law: the induced current opposes the change in flux.</p>
+      <button class="btn ghost" data-open="2">Open in the simulator</button></div>
+    <div class="eqcard"><h4>4 · Ampère–Maxwell law</h4>
+      <div class="eq">∮<sub>C</sub> <b>B</b> · d<b>l</b> = μ₀ I<sub>enc</sub> + μ₀ε₀ dΦ<sub>E</sub>/dt</div><div class="eq d">∇ × <b>B</b> = μ₀ <b>J</b> + μ₀ε₀ ∂<b>E</b>/∂t</div>
+      <p>The circulation of B around a loop comes from current through any surface bounded by the loop and from changing electric flux through it. The second term, the displacement current, is not a flow of charge.</p>
+      <button class="btn ghost" data-open="3">Open in the simulator</button></div>
+    <div class="eqcard"><h4>5 · Together: the electromagnetic wave</h4>
+      <div class="eq">∇²<b>E</b> = μ₀ε₀ ∂²<b>E</b>/∂t²<br>∇²<b>B</b> = μ₀ε₀ ∂²<b>B</b>/∂t²</div>
+      <div class="eq d">Wave speed c = 1 / √(μ₀ε₀). Plane wave along x: <b>E</b> = E₀ cos(kx − ωt) ŷ, <b>B</b> = B₀ cos(kx − ωt) ẑ, with E₀ = cB₀, k = 2π/λ and ω = 2πf = ck.</div>
+      <p>In empty space a changing B makes E (Faraday) and a changing E makes B (Maxwell’s term). Each keeps regenerating the other, so the pair travels as a self-sustaining wave at speed c. Combining Faraday’s law with the Ampère–Maxwell law in empty space gives a wave equation for each field. <b>E</b> ⊥ <b>B</b> ⊥ direction of travel, they are in phase, and <b>E</b> × <b>B</b> points along the travel.</p>
+      <button class="btn ghost" data-open="5">Open in the simulator</button></div>
+  </div>
+  <h3>Reading the symbols</h3>
+  <table class="symbols">
+    <tr><td>∮<sub>S</sub> … d<b>A</b></td><td>Sum over a closed surface S; d<b>A</b> points outward, normal to the surface.</td></tr>
+    <tr><td>∮<sub>C</sub> … d<b>l</b></td><td>Sum around a closed loop C; d<b>l</b> points along the loop. Its direction and the surface normal follow the right-hand rule.</td></tr>
+    <tr><td>Φ<sub>E</sub>, Φ<sub>B</sub></td><td>Electric and magnetic flux through a surface bounded by the loop.</td></tr>
+    <tr><td>Q<sub>enc</sub>, I<sub>enc</sub></td><td>Charge inside the closed surface; current piercing the surface bounded by the loop.</td></tr>
+    <tr><td>ε₀, μ₀</td><td>Permittivity and permeability of free space; both equal 1 in this simulation.</td></tr>
+  </table>
+  <h3>How the simulator models the physics</h3>
+  <ul class="notes">
+    <li>Normalised units, ε₀ = μ₀ = c = 1, vacuum forms throughout. The scene is schematic and not to scale, and readouts are relative values, not SI measurements.</li>
+    <li>Fields are computed, not drawn: Coulomb superposition for point charges, numerical Biot–Savart integration for the current loop and magnets, and exact expressions for the infinite wire, the ideal capacitor interior and the plane wave.</li>
+    <li>Every flux and circulation readout is a numerical sum over the displayed surface or loop, so small numerical errors (normally under 1%) are expected.</li>
+    <li>In the Faraday module the induced E is found from Faraday’s law and the loop’s symmetry. The capacitor is ideal: uniform E between the plates and none outside.</li>
+    <li>Arrow length and opacity use a clamped log scale so fields near charges do not swamp the scene; the wave and the capacitor gap use a linear scale.</li>
+    <li>Field lines are a representation, not physical objects. In 3D their density is only an approximate guide to field strength.</li>
+  </ul>
+ </div></div>
+</section>
+
+<section class="view" id="view-quiz" role="tabpanel" aria-labelledby="nav-quiz" hidden>
+ <div class="page"><div class="page-inner">
+  <h2 tabindex="-1">4 · Assessment: concept check</h2>
+  <p>Ten questions, one mark each, covering all five modules and the four learning outcomes. Choose one answer per question: it is marked straight away and the correct answer is explained. Use the simulator link under any question to check the idea for yourself.</p>
+  <div id="quizScore" class="qscore" aria-live="polite"></div>
+  <ol id="quiz" class="quiz"></ol>
+  <div id="quizResult" class="qresult" hidden tabindex="-1"></div>
+  <p><button class="btn" id="quizRetry">Try again</button> <span class="qhint">Starts over with the answer options in a new order.</span></p>
+ </div></div>
+</section>
+
+<section class="view" id="view-help" role="tabpanel" aria-labelledby="nav-help" hidden>
+ <div class="page"><div class="page-inner">
+  <h2 tabindex="-1">5 · Help</h2>
+  <h3>Keyboard (in the Simulator)</h3>
+  <table class="symbols">
+    <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Rotate the scene</td></tr>
+    <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Zoom in and out</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Switch modules</td></tr>
+    <tr><td><kbd>N</kbd> / <kbd>P</kbd></td><td>Next / previous tour step</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play / pause, or a single step when “reduce motion” is on</td></tr>
+    <tr><td><kbd>Tab</kbd></td><td>Inside the scene: move between draggable objects</td></tr>
+    <tr><td><kbd>Shift</kbd> + arrows, <kbd>Shift</kbd> + <kbd>PageUp</kbd>/<kbd>PageDown</kbd></td><td>Move the selected object in the screen plane / in depth</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Show the selected object’s card, or pin the focused equation term</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close the card or the tour</td></tr>
+  </table>
+  <h3>Mouse and touch</h3>
+  <ul class="notes">
+    <li>Drag empty space to rotate; use the mouse wheel or a two-finger pinch to zoom.</li>
+    <li>Drag a charge, the grey handle of a surface or loop, the magnet, or the probe to move it.</li>
+    <li>Click or tap any object to show its card.</li>
+  </ul>
+  <h3>Accessibility</h3>
+  <ul class="notes">
+    <li>Nothing relies on colour alone: E and B arrows have different heads and text labels, charges carry + and − marks, and inward flux is stippled as well as purple.</li>
+    <li>If your device’s “reduce motion” setting is on, nothing animates by itself; use the Next step button or Space instead.</li>
+    <li>Every function is available from the keyboard, and text meets a 4.5:1 contrast ratio.</li>
+  </ul>
+ </div></div>
+</section>
+
+<footer>Prepared by: Dr. Sarah Aldawsari, Physics Department, King Abdulaziz University</footer>
+<svg id="termLink" aria-hidden="true"></svg>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="nothree" hidden role="alert">three.js could not be loaded from cdnjs. Check the internet connection and reload the page.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+/* =====================================================================
+   Interactive Teaching Module: Visualizing Maxwell's Equations — single-file three.js r128 simulation
+   Normalised units throughout: ε0 = μ0 = c = 1 (schematic, not to scale)
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+if (typeof THREE === 'undefined') { $('#nothree').hidden = false; return; }
+
+const SMALL = Math.min(window.innerWidth, window.innerHeight) < 640;
+const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion = mqReduce.matches;
+
+const COL = { E:0xff6a3d, B:0x3cc8ff, out:0x4cc38a, inn:0xb07ee8, grey:0x8f989b, greyL:0xc3c9cb, greyD:0x5f686b, white:0xeeeeee, bg:0x0d1f21 };
+const FOUR_PI = 4 * Math.PI, TAU = 2 * Math.PI;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const V3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+const _v = V3(), _w = V3(), _p = V3(), _s = V3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), UP = V3(0, 1, 0);
+
+// signed fixed-point formatting with a true minus sign; tiny values print as 0
+function fmt(v, d) {
+  d = d === undefined ? 3 : d;
+  if (!isFinite(v)) return '—';
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+}
+function setText(id, t) { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; }
+function announce(t) { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = t; }, 30); }
+
+/* ---------------- renderer, scene, camera ---------------- */
+const sceneWrap = $('#sceneWrap'), host = $('#scene');
+const renderer = new THREE.WebGLRenderer({ antialias: !SMALL, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SMALL ? 1.5 : 2));   // capped DPR
+renderer.setClearColor(COL.bg, 1);
+host.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
+canvas.setAttribute('aria-hidden', 'true');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+scene.add(camera);
+scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+const dlight = new THREE.DirectionalLight(0xffffff, 0.7);
+dlight.position.set(3, 5, 4);
+camera.add(dlight);
+
+let needsRender = true;
+const req = () => { needsRender = true; };
+
+/* ---------------- hand-written orbit camera ---------------- */
+const orbit = { target: V3(), r: 13, theta: 0.5, phi: 1.15 };
+function applyCamera() {
+  const sp = Math.sin(orbit.phi);
+  camera.position.set(orbit.target.x + orbit.r * sp * Math.sin(orbit.theta),
+                      orbit.target.y + orbit.r * Math.cos(orbit.phi),
+                      orbit.target.z + orbit.r * sp * Math.cos(orbit.theta));
+  camera.lookAt(orbit.target);
+  camera.updateMatrixWorld();
+  req();
+}
+function rotateBy(dTheta, dPhi) { orbit.theta -= dTheta; orbit.phi = clamp(orbit.phi - dPhi, 0.06, Math.PI - 0.06); applyCamera(); }
+function zoomBy(f) { orbit.r = clamp(orbit.r * f, 3, 45); applyCamera(); }
+function setPreset(p) {
+  orbit.target.set(p.t[0], p.t[1], p.t[2]); orbit.theta = p.th; orbit.phi = p.ph;
+  orbit.r = p.r * (camera.aspect < 1 ? 1.12 : 1);
+  applyCamera();
+}
+
+const leaderSvg = $('#leaders'), labelLayer = $('#labels'), termSvg = $('#termLink');
+function resize() {
+  const w = host.clientWidth || 1, h = host.clientHeight || 1;
+  renderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  leaderSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  req();
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
+
+/* ---------------- materials and geometry helpers ---------------- */
+function lambert(color, opts) {
+  return new THREE.MeshLambertMaterial(Object.assign({ color: color, transparent: true, opacity: 1 }, opts || {}));
+}
+// per-instance opacity for InstancedMesh (attribute instAlpha multiplies the fragment alpha)
+function patchAlpha(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute float instAlpha;\nvarying float vInstAlpha;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvInstAlpha = instAlpha;');
+    sh.fragmentShader = 'varying float vInstAlpha;\n' +
+      sh.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a *= vInstAlpha;\n#include <dithering_fragment>');
+  };
+  mat.transparent = true;
+  return mat;
+}
+// flux-sign surfaces: colour by vertex, and inward (negative) regions are also stippled so the sign does not rely on colour
+function fluxMaterial(opacity) {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: opacity || 0.42, side: THREE.DoubleSide, depthWrite: false });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute float fsign;\nvarying float vFs;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFs = fsign;');
+    sh.fragmentShader = 'varying float vFs;\n' +
+      sh.fragmentShader.replace('#include <clipping_planes_fragment>',
+        '#include <clipping_planes_fragment>\nif (vFs < -0.25 && mod(floor(gl_FragCoord.x / 3.0) + floor(gl_FragCoord.y / 3.0), 2.0) < 0.5) discard;');
+  };
+  return m;
+}
+function addFluxAttrs(geo) {
+  const n = geo.attributes.position.count;
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.55), 3));
+  geo.setAttribute('fsign', new THREE.BufferAttribute(new Float32Array(n), 1));
+  return geo;
+}
+const GREY_RGB = [0.50, 0.55, 0.56], OUT_RGB = [0.30, 0.77, 0.54], IN_RGB = [0.69, 0.49, 0.91];
+function setFluxColor(geo, i, fn, ref) {
+  const col = geo.attributes.color, sg = geo.attributes.fsign;
+  const t = Math.min(1, Math.sqrt(Math.abs(fn) / ref));
+  const tgt = fn >= 0 ? OUT_RGB : IN_RGB;
+  col.setXYZ(i, GREY_RGB[0] + (tgt[0] - GREY_RGB[0]) * t, GREY_RGB[1] + (tgt[1] - GREY_RGB[1]) * t, GREY_RGB[2] + (tgt[2] - GREY_RGB[2]) * t);
+  sg.setX(i, t < 0.08 ? 0 : (fn >= 0 ? 1 : -1));
+}
+function mergeGeoms(list) {
+  let n = 0;
+  const parts = list.map(g => { const ng = g.index ? g.toNonIndexed() : g; n += ng.attributes.position.count; return ng; });
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of parts) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return out;
+}
+// unit arrow along +Y from 0 to 1. E: solid cone head. B: double-ring head with a thin spike.
+function arrowGeometry(kind, headOnly) {
+  const parts = [];
+  if (!headOnly) { const sh = new THREE.CylinderGeometry(0.042, 0.042, 0.68, 8, 1); sh.translate(0, 0.34, 0); parts.push(sh); }
+  if (kind === 'E') {
+    const c = new THREE.ConeGeometry(0.13, 0.34, 14, 1); c.translate(0, 0.83, 0); parts.push(c);
+  } else {
+    const r1 = new THREE.TorusGeometry(0.1, 0.026, 6, 18); r1.rotateX(Math.PI / 2); r1.translate(0, 0.72, 0);
+    const r2 = r1.clone(); r2.translate(0, 0.14, 0);
+    const tip = new THREE.ConeGeometry(0.035, 0.32, 8, 1); tip.translate(0, 0.84, 0);
+    parts.push(r1, r2, tip);
+  }
+  const g = mergeGeoms(parts);
+  if (headOnly) g.translate(0, -0.83, 0);
+  return g;
+}
+function plainArrow(color, len, rad) {           // neutral arrow (current, orientation, propagation)
+  const g = new THREE.Group(), mat = lambert(color);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len * 0.75, 10), mat); sh.position.y = len * 0.375;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(rad * 3, len * 0.25, 14), mat); hd.position.y = len * 0.875;
+  g.add(sh, hd); return g;
+}
+function coneMarker(color, size) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(size * 0.45, size, 14), lambert(color));
+  return m;
+}
+function orientTo(obj, dir) { _q.setFromUnitVectors(UP, _v.copy(dir).normalize()); obj.quaternion.copy(_q); }
+function textSprite(txt, size, fg) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.font = 'bold 104px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 12; g.strokeStyle = '#FFFFFF'; g.strokeText(txt, 64, 70);
+  g.fillStyle = fg || '#101010'; g.fillText(txt, 64, 70);
+  const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true });
+  const s = new THREE.Sprite(m); s.scale.set(size || 0.34, size || 0.34, 1); s.renderOrder = 10;
+  return s;
+}
+function cylinderBetween(a, b, r, mat) {
+  const d = _w.subVectors(b, a), L = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat);
+  m.position.addVectors(a, b).multiplyScalar(0.5); orientTo(m, d);
+  return m;
+}
+
+/* ---------------- instanced arrows ---------------- */
+class ArrowSet {
+  constructor(kind, max, parent, headOnly) {
+    this.kind = kind; this.max = max; this.n = 0;
+    const g = arrowGeometry(kind, headOnly);
+    this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(1), 1);
+    g.setAttribute('instAlpha', this.alpha);
+    this.mat = patchAlpha(lambert(kind === 'E' ? COL.E : COL.B, { emissive: kind === 'E' ? 0x3a1004 : 0x02303e }));
+    this.mesh = new THREE.InstancedMesh(g, this.mat, max);
+    this.mesh.count = 0; this.mesh.frustumCulled = false;
+    parent.add(this.mesh);
+  }
+  begin() { this.n = 0; }
+  push(pos, dir, len, alpha, width) {   // width: fixed cross-section scale (default: proportional to length)
+    if (this.n >= this.max || !(len > 1e-4)) return;
+    const wd = width || len;
+    _q.setFromUnitVectors(UP, dir); _s.set(wd, len, wd); _m.compose(pos, _q, _s);
+    this.mesh.setMatrixAt(this.n, _m); this.alpha.setX(this.n, alpha); this.n++;
+  }
+  end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.alpha.needsUpdate = true; req(); }
+}
+
+/* ---------------- field scaling ---------------- */
+const LOGK = 25;   // |F| = 25·F_ref maps to full length
+function magScale(m, ref) { return clamp(Math.log(1 + m / ref) / Math.log(1 + LOGK), 0.12, 1); }
+
+/* ---------------- field-line tracing (RK4 on the unit field direction) ---------------- */
+function traceDir(f, start, sgn, c) {
+  const h = c.step || 0.06, N = c.maxSteps || 400, B2 = Math.pow(c.bound || 9, 2);
+  const pts = [start.clone()];
+  let x = start.x, y = start.y, z = start.z, len = 0, reason = 'max';
+  const F = V3(), k1 = [0, 0, 0], k2 = [0, 0, 0], k3 = [0, 0, 0], k4 = [0, 0, 0];
+  const d = (px, py, pz, o) => {
+    f(px, py, pz, F); const m = F.length();
+    if (!(m > 1e-12)) return false;
+    o[0] = F.x / m * sgn; o[1] = F.y / m * sgn; o[2] = F.z / m * sgn; return true;
+  };
+  for (let i = 0; i < N; i++) {
+    if (!d(x, y, z, k1) || !d(x + k1[0] * h / 2, y + k1[1] * h / 2, z + k1[2] * h / 2, k2) ||
+        !d(x + k2[0] * h / 2, y + k2[1] * h / 2, z + k2[2] * h / 2, k3) || !d(x + k3[0] * h, y + k3[1] * h, z + k3[2] * h, k4)) { reason = 'zero'; break; }
+    x += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    y += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    z += h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    len += h;
+    pts.push(V3(x, y, z));
+    if (x * x + y * y + z * z > B2) { reason = 'out'; break; }
+    if (c.stop) { const r = c.stop(x, y, z); if (r) { reason = r; break; } }
+    if (c.closed && len > 1 && (x - start.x) * (x - start.x) + (y - start.y) * (y - start.y) + (z - start.z) * (z - start.z) < h * h * 1.7) {
+      pts.push(start.clone()); reason = 'closed'; break;
+    }
+  }
+  return { pts: pts, reason: reason };
+}
+
+/* ---------------- field visualisation: arrow grid or field lines ---------------- */
+class FieldViz {
+  constructor(kind, parent, cfg) {
+    this.kind = kind; this.cfg = cfg;
+    this.group = new THREE.Group(); parent.add(this.group);
+    this.arrows = new ArrowSet(kind, cfg.maxArrows || 600, this.group, false);
+    this.heads = new ArrowSet(kind, cfg.maxHeads || 900, this.group, true);
+    this.lineMat = new THREE.LineBasicMaterial({ color: kind === 'E' ? COL.E : COL.B, transparent: true, opacity: 0.8 });
+    this.lines = new THREE.LineSegments(new THREE.BufferGeometry(), this.lineMat);
+    this.lines.frustumCulled = false; this.group.add(this.lines);
+  }
+  get objects() { return [this.arrows.mesh, this.heads.mesh, this.lines]; }
+  compute(mode, f) {
+    const am = mode === 'arrows';
+    this.arrows.mesh.visible = am; this.heads.mesh.visible = this.lines.visible = !am;
+    if (am) this.computeArrows(f); else this.computeLines(f);
+  }
+  computeArrows(f) {
+    const c = this.cfg, A = this.arrows, F = V3(), pts = c.grid();
+    A.begin();
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (c.skip && c.skip(p)) continue;
+      f(p.x, p.y, p.z, F);
+      const mag = F.length(); if (!(mag > 1e-9)) continue;
+      const s = magScale(mag, c.ref); F.divideScalar(mag);
+      const len = s * c.spacing * 0.92;
+      _p.copy(p).addScaledVector(F, -len / 2);             // arrow centred on its grid point
+      A.push(_p, F, len, 0.35 + 0.65 * s);
+    }
+    A.end();
+  }
+  computeLines(f) {
+    const c = this.cfg, H = this.heads, segs = [];
+    H.begin();
+    for (const sd of c.seeds()) {
+      let pts;
+      if (sd.sgn === 0) {
+        const a = traceDir(f, sd.p, 1, c);
+        if (a.reason === 'closed') pts = a.pts;
+        else { const b = traceDir(f, sd.p, -1, c); pts = b.pts.reverse().concat(a.pts.slice(1)); }
+      } else {
+        const a = traceDir(f, sd.p, sd.sgn, c);
+        if (c.filter && !c.filter(sd, a.reason)) continue;
+        pts = sd.sgn > 0 ? a.pts : a.pts.reverse();      // always stored in the field direction
+      }
+      let acc = c.headGap * 0.5;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        segs.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        acc += a.distanceTo(b);
+        if (acc >= c.headGap) { acc = 0; _w.subVectors(b, a).normalize(); H.push(b, _w, c.headLen || 0.42, 0.95); }
+      }
+    }
+    H.end();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
+    this.lines.geometry.dispose(); this.lines.geometry = geo;
+    req();
+  }
+}
+function gridCube(L, n) {
+  const a = [], s = 2 * L / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++)
+    a.push(V3(-L + (i + 0.5) * s, -L + (j + 0.5) * s, -L + (k + 0.5) * s));
+  return a;
+}
+function fibSphere(n) {
+  const out = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), t = ga * i; out.push(V3(r * Math.cos(t), y, r * Math.sin(t))); }
+  return out;
+}
+
+/* ---------------- Biot–Savart for discretised current loops (μ0 = 1) ---------------- */
+// segments stored flat: [mx,my,mz, dlx,dly,dlz] with the current folded into dl
+function makeLoopSegs(arr, cx, cy, cz, axis, R, I, n) {
+  // basis (u, v) with u × v = axis, so positive I circulates counter-clockwise about +axis
+  const u = axis === 'y' ? [0, 0, 1] : [0, 1, 0], v = axis === 'y' ? [1, 0, 0] : [0, 0, 1];
+  const P = t => [cx + R * (u[0] * Math.cos(t) + v[0] * Math.sin(t)), cy + R * (u[1] * Math.cos(t) + v[1] * Math.sin(t)), cz + R * (u[2] * Math.cos(t) + v[2] * Math.sin(t))];
+  for (let i = 0; i < n; i++) {
+    const a = P(TAU * i / n), b = P(TAU * (i + 1) / n);
+    arr.push((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (b[0] - a[0]) * I, (b[1] - a[1]) * I, (b[2] - a[2]) * I);
+  }
+  return arr;
+}
+function bsField(segs, soft2, x, y, z, out) {
+  let bx = 0, by = 0, bz = 0;
+  for (let i = 0; i < segs.length; i += 6) {
+    const rx = x - segs[i], ry = y - segs[i + 1], rz = z - segs[i + 2];
+    const r2 = rx * rx + ry * ry + rz * rz + soft2;   // softened core: still exactly divergence-free
+    const inv = 1 / (r2 * Math.sqrt(r2));
+    const dx = segs[i + 3], dy = segs[i + 4], dz = segs[i + 5];
+    bx += (dy * rz - dz * ry) * inv; by += (dz * rx - dx * rz) * inv; bz += (dx * ry - dy * rx) * inv;
+  }
+  return out.set(bx / FOUR_PI, by / FOUR_PI, bz / FOUR_PI);
+}
+
+/* ---------------- closed Gaussian surface (sphere or cube) ---------------- */
+function latLongLines() {   // a few parallels and meridians on the unit sphere, drawn as line segments
+  const v = [], N = 48;
+  [-0.6, 0, 0.6].forEach(y => { const r = Math.sqrt(1 - y * y); for (let i = 0; i < N; i++) { const a = TAU * i / N, b = TAU * (i + 1) / N; v.push(r * Math.cos(a), y, r * Math.sin(a), r * Math.cos(b), y, r * Math.sin(b)); } });
+  [0, Math.PI / 3, 2 * Math.PI / 3].forEach(p => { for (let i = 0; i < N; i++) { const a = TAU * i / N, b = TAU * (i + 1) / N;
+    v.push(Math.sin(a) * Math.cos(p), Math.cos(a), Math.sin(a) * Math.sin(p), Math.sin(b) * Math.cos(p), Math.cos(b), Math.sin(b) * Math.sin(p)); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g;
+}
+class GaussSurface {
+  constructor(parent, opt) {
+    this.shape = 'sphere'; this.size = opt.size; this.center = opt.center.clone(); this.ref = opt.ref; this.elId = opt.elId;
+    this.group = new THREE.Group(); parent.add(this.group);
+    this.mat = fluxMaterial(0.3);
+    this.edgeMat = new THREE.LineBasicMaterial({ color: 0xd5dddd, transparent: true, opacity: 0.6 });
+    this.handle = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), lambert(COL.greyL));
+    this.handle.userData.elId = this.elId;
+    this.group.add(this.handle);
+    this.build();
+  }
+  build() {
+    if (this.mesh) { this.group.remove(this.mesh, this.edges); this.mesh.geometry.dispose(); this.edges.geometry.dispose(); }
+    const geo = addFluxAttrs(this.shape === 'sphere' ? new THREE.SphereGeometry(1, 40, 24) : new THREE.BoxGeometry(2, 2, 2, 10, 10, 10));
+    this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.renderOrder = 2;
+    const eg = this.shape === 'sphere' ? latLongLines() : new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 2, 2));
+    this.edges = new THREE.LineSegments(eg, this.edgeMat);
+    this.mesh.userData.elId = this.edges.userData.elId = this.elId;
+    this.group.add(this.mesh, this.edges);
+    this.apply();
+  }
+  apply() {
+    for (const o of [this.mesh, this.edges]) { o.position.copy(this.center); o.scale.setScalar(this.size); }
+    this.handle.position.set(this.center.x, this.center.y + this.size, this.center.z);
+    req();
+  }
+  contains(p) {
+    const d = _w.subVectors(p, this.center);
+    return this.shape === 'sphere' ? d.length() < this.size : Math.max(Math.abs(d.x), Math.abs(d.y), Math.abs(d.z)) < this.size;
+  }
+  colorBy(f) {
+    const geo = this.mesh.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, F = V3(), c = this.center, s = this.size;
+    for (let i = 0; i < pos.count; i++) {
+      f(c.x + pos.getX(i) * s, c.y + pos.getY(i) * s, c.z + pos.getZ(i) * s, F);
+      setFluxColor(geo, i, F.x * nor.getX(i) + F.y * nor.getY(i) + F.z * nor.getZ(i), this.ref);
+    }
+    geo.attributes.color.needsUpdate = true; geo.attributes.fsign.needsUpdate = true; req();
+  }
+  // numerical surface integral of F·n dA; returns net, outward part and inward part
+  flux(f, res) {
+    const F = V3(), c = this.center, R = this.size;
+    let pos = 0, neg = 0;
+    if (this.shape === 'sphere') {
+      const nt = res, np = 2 * res, dp = TAU / np;
+      for (let i = 0; i < nt; i++) {
+        const t0 = Math.PI * i / nt, t1 = Math.PI * (i + 1) / nt, th = (t0 + t1) / 2;
+        const st = Math.sin(th), ct = Math.cos(th), dA = R * R * (Math.cos(t0) - Math.cos(t1)) * dp;   // exact band area
+        for (let j = 0; j < np; j++) {
+          const ph = (j + 0.5) * dp, nx = st * Math.cos(ph), ny = ct, nz = st * Math.sin(ph);
+          f(c.x + R * nx, c.y + R * ny, c.z + R * nz, F);
+          const v = (F.x * nx + F.y * ny + F.z * nz) * dA;
+          if (v > 0) pos += v; else neg += v;
+        }
+      }
+    } else {
+      const n = res, h = 2 * R / n, dA = h * h;
+      for (let ax = 0; ax < 3; ax++) for (let sg = -1; sg <= 1; sg += 2) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const u = -R + (i + 0.5) * h, w = -R + (j + 0.5) * h;
+        let px, py, pz;
+        if (ax === 0) { px = sg * R; py = u; pz = w; } else if (ax === 1) { px = u; py = sg * R; pz = w; } else { px = u; py = w; pz = sg * R; }
+        f(c.x + px, c.y + py, c.z + pz, F);
+        const v = sg * (ax === 0 ? F.x : ax === 1 ? F.y : F.z) * dA;
+        if (v > 0) pos += v; else neg += v;
+      }
+    }
+    return { net: pos + neg, pos: pos, neg: neg };
+  }
+}
+
+/* ---------------- labels with leader lines (spatial contiguity) ---------------- */
+class Label {
+  constructor(mod, html, anchor, off, opts) {
+    opts = opts || {};
+    this.mod = mod; this.anchor = anchor; this.off = off || [40, -32]; this.elId = opts.elId; this.visible = true;
+    this.el = document.createElement('div'); this.el.className = 'lbl' + (opts.cls ? ' ' + opts.cls : '');
+    labelLayer.appendChild(this.el);
+    this.line = document.createElementNS(SVGNS, 'line'); leaderSvg.appendChild(this.line);
+    this.dot = document.createElementNS(SVGNS, 'circle'); this.dot.setAttribute('r', '2.5'); leaderSvg.appendChild(this.dot);
+    this.set(html);
+    mod.labels.push(this);
+    this.hide();
+  }
+  set(html) { if (html !== this._h) { this.el.innerHTML = html; this._h = html; req(); } }
+  hide() { this.el.style.display = 'none'; this.line.style.display = 'none'; this.dot.style.display = 'none'; }
+  destroy() { this.el.remove(); this.line.remove(); this.dot.remove(); const i = this.mod.labels.indexOf(this); if (i >= 0) this.mod.labels.splice(i, 1); }
+  update(w, h) {
+    const p = this.visible && this.mod.active ? this.anchor() : null;
+    if (!p) { this.hide(); return; }
+    _v.copy(p).project(camera);
+    if (_v.z > 1 || _v.z < -1) { this.hide(); return; }
+    const sx = (_v.x * 0.5 + 0.5) * w, sy = (-_v.y * 0.5 + 0.5) * h;
+    if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) { this.hide(); return; }
+    this.el.style.display = ''; this.line.style.display = ''; this.dot.style.display = '';
+    const hw = Math.min(w / 2, this.el.offsetWidth / 2 + 4);   // keep the whole label inside the scene
+    const lx = clamp(sx + this.off[0], hw, w - hw), ly = clamp(sy + this.off[1], 14, h - 14);
+    this.el.style.left = lx + 'px'; this.el.style.top = ly + 'px';
+    this.line.setAttribute('x1', sx); this.line.setAttribute('y1', sy); this.line.setAttribute('x2', lx); this.line.setAttribute('y2', ly);
+    this.dot.setAttribute('cx', sx); this.dot.setAttribute('cy', sy);
+    this.sx = sx; this.sy = sy;
+  }
+}
+
+/* ---------------- module scaffolding ---------------- */
+const state = { view: 'arrows', playing: !reduceMotion };
+function newModule(def) {
+  const m = Object.assign({ labels: [], els: {}, drags: [], active: false, dirty: 0, built: false, hasAnim: false }, def);
+  m.mark = lv => { if (lv > m.dirty) m.dirty = lv; };
+  m.addEl = (id, cfg) => {
+    cfg.id = id; m.els[id] = cfg;
+    if (Array.isArray(cfg.objects)) cfg.objects.forEach(o => { if (!o.userData.elId) o.userData.elId = id; });
+    return cfg;
+  };
+  m.addDrag = (objs, d) => { (Array.isArray(objs) ? objs : [objs]).forEach(o => { o.userData.drag = d; }); m.drags.push(d); return d; };
+  return m;
+}
+const objsOf = el => !el ? [] : (typeof el.objects === 'function' ? el.objects() : (el.objects || []));
+const termOf = el => el.term === undefined ? el.id : (typeof el.term === 'function' ? el.term() : el.term);
+
+// generic draggable probe ("test charge") that reads the module's field(s) at its position
+function makeProbe(m, pos, fieldsAt, refs, card, bound) {
+  const g = new THREE.Group(); m.group.add(g);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), lambert(0xdfe3e3, { emissive: 0x111111 }));
+  g.add(mesh);
+  const aE = new ArrowSet('E', 1, g, false), aB = new ArrowSet('B', 1, g, false);
+  const P = { pos: pos.clone(), mesh: mesh, group: g };
+  const label = new Label(m, '', () => P.pos, [-50, 38], { elId: 'probe' });
+  P.update = () => {
+    mesh.position.copy(P.pos);
+    const f = fieldsAt(P.pos), txt = [];
+    [['E', aE], ['B', aB]].forEach(pair => {
+      const k = pair[0], a = pair[1], F = f[k];
+      a.begin();
+      if (F) {
+        const mag = F.length();
+        if (mag > 1e-9) { _w.copy(F).divideScalar(mag); a.push(P.pos, _w, 0.55 + 1.1 * magScale(mag, refs[k]), 1); }
+        txt.push('|' + k + '| ≈ <span class="num">' + (mag / refs[k + '0']).toFixed(2) + ' ' + k + '₀</span>');
+      }
+      a.end();
+    });
+    label.set('Probe · ' + txt.join(' · '));
+    req();
+  };
+  m.addEl('probe', { objects: [g], anchor: () => P.pos, card: card });
+  [mesh, aE.mesh, aB.mesh].forEach(o => { o.userData.elId = 'probe'; });
+  m.addDrag(mesh, { pri: 0, elId: 'probe', name: 'Probe', get: () => P.pos.clone(),
+    set: v => { P.pos.set(clamp(v.x, -bound, bound), clamp(v.y, -bound, bound), clamp(v.z, -bound, bound)); m.mark(1); } });
+  return P;
+}
+
+/* =====================================================================
+   (a) Gauss's law for electricity
+   ===================================================================== */
+const RO_NOTE = '<p class="ro-note">Normalised units, ε₀ = μ₀ = 1. Values are numerical integrals of the displayed field, not SI measurements.</p>';
+function isDragging() { return !!(UI.drag && UI.drag.dragging); }
+
+function createGaussE() {
+  const m = newModule({
+    key: 'a', tab: 0,
+    title: 'Gauss’s law for electricity',
+    preset: { t: [0.6, 0, 0], th: 0.5, ph: 1.18, r: 15.5 },
+    eq: '<span class="term" data-el="surface">∮<sub>S</sub> <b>E</b> · d<b>A</b></span><span class="op">=</span><span class="term" data-el="qenc">Q<sub>enc</sub> / ε₀</span>',
+    diff: '∇ · <b>E</b> = ρ / ε₀'
+  });
+  const st = { charges: [], next: 1, sel: null };
+  const N = SMALL ? 6 : 8, L = 4.5, grid = gridCube(L, N), spacing = 2 * L / N;
+  const sphGeo = new THREE.SphereGeometry(0.24, 22, 16);
+  let viz, surf, probe;
+
+  // superposition of Coulomb fields, E = q r̂ / (4π ε0 r²)
+  function fieldE(x, y, z, o) {
+    let ex = 0, ey = 0, ez = 0;
+    for (let i = 0; i < st.charges.length; i++) {
+      const p = st.charges[i].g.position, dx = x - p.x, dy = y - p.y, dz = z - p.z;
+      const r2 = dx * dx + dy * dy + dz * dz + 1e-6, k = st.charges[i].q / (FOUR_PI * r2 * Math.sqrt(r2));
+      ex += k * dx; ey += k * dy; ez += k * dz;
+    }
+    return o.set(ex, ey, ez);
+  }
+  const inside = c => surf.contains(c.g.position);
+
+  function chargeLabel(c) {
+    c.label.set('q<sub>' + c.id + '</sub> = <span class="num">' + (c.q > 0 ? '+' : '−') + Math.abs(c.q).toFixed(1) + '</span> · ' +
+      (inside(c) ? 'inside' : 'outside'));
+  }
+  function addCharge(q, pos) {
+    if (st.charges.length >= 6) { announce('Maximum of six charges'); return null; }
+    const id = st.next++, g = new THREE.Group(); g.position.copy(pos);
+    const mesh = new THREE.Mesh(sphGeo, lambert(COL.greyL)), spr = textSprite(q > 0 ? '+' : '−', 0.6);
+    g.add(mesh, spr); m.group.add(g);
+    const c = { id: id, q: q, g: g, mesh: mesh, spr: spr }, elId = 'q' + id;
+    mesh.userData.elId = spr.userData.elId = elId;
+    st.charges.push(c);
+    c.label = new Label(m, '', () => c.g.position, [38, -30], { elId: elId });
+    m.addEl(elId, { objects: [g], term: () => inside(c) ? 'qenc' : null, anchor: () => c.g.position,
+      card: () => c.q > 0
+        ? 'Positive point charge. Field lines leave it. Drag it, or select it and change its magnitude in the panel.'
+        : 'Negative point charge. Field lines end on it. Drag it, or select it and change its magnitude in the panel.' });
+    c.drag = m.addDrag([mesh, spr], { pri: 0, elId: elId, name: 'Charge q' + id, get: () => c.g.position.clone(),
+      set: v => { c.g.position.set(clamp(v.x, -4.3, 4.3), clamp(v.y, -4.3, 4.3), clamp(v.z, -4.3, 4.3)); m.mark(3); },
+      onSelect: () => { st.sel = c; syncSel(); } });
+    st.sel = c; m.mark(3); syncSel();
+    return c;
+  }
+  function setSign(c, q) { c.q = q; c.g.remove(c.spr); c.spr = textSprite(q > 0 ? '+' : '−', 0.6); c.spr.userData.elId = 'q' + c.id; c.spr.userData.drag = c.drag; c.g.add(c.spr); }
+  function removeCharge(c) {
+    if (!c) return;
+    m.group.remove(c.g); c.label.destroy(); delete m.els['q' + c.id];
+    m.drags.splice(m.drags.indexOf(c.drag), 1); st.charges.splice(st.charges.indexOf(c), 1);
+    st.sel = st.charges[st.charges.length - 1] || null; m.mark(3); syncSel(); UI.applyFocus();
+  }
+  function syncSel() {
+    const h = document.getElementById('aSel'), q = document.getElementById('aQ');
+    if (!h) return;
+    h.textContent = st.sel ? 'Selected: q' + st.sel.id : 'No charge selected';
+    if (st.sel) { q.value = Math.abs(st.sel.q); setText('aQo', Math.abs(st.sel.q).toFixed(1)); }
+    q.disabled = !st.sel; document.getElementById('aFlip').disabled = document.getElementById('aDel').disabled = !st.sel;
+  }
+
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    viz = new FieldViz('E', m.group, {
+      ref: 0.005, spacing: spacing, maxArrows: N * N * N, maxHeads: 1600, step: 0.06, maxSteps: 450, bound: 10, headGap: 1.15,
+      grid: () => grid,
+      skip: p => st.charges.some(c => c.g.position.distanceToSquared(p) < 0.16),
+      seeds: () => {
+        const s = [];
+        st.charges.forEach(c => {
+          const n = Math.min(24, Math.round((SMALL ? 6 : 9) * Math.abs(c.q)));
+          fibSphere(n).forEach(d => s.push({ p: c.g.position.clone().addScaledVector(d, 0.25), sgn: c.q > 0 ? 1 : -1 }));
+        });
+        return s;
+      },
+      stop: (x, y, z) => {
+        for (const c of st.charges) { const p = c.g.position, dx = x - p.x, dy = y - p.y, dz = z - p.z; if (dx * dx + dy * dy + dz * dz < 0.03) return c.q > 0 ? 'pos' : 'neg'; }
+        return null;
+      },
+      // a line traced backwards from a negative charge that ends on a positive charge duplicates one already drawn
+      filter: (sd, reason) => !(sd.sgn < 0 && reason === 'pos')
+    });
+    surf = new GaussSurface(m.group, { center: V3(-1, 0, 0), size: 2.1, ref: 0.03, elId: 'surface' });
+    addCharge(1, V3(-1, 0, 0)); addCharge(-1, V3(2.6, 0.6, 0.4)); st.sel = st.charges[0];
+    probe = makeProbe(m, V3(1.2, -2.4, 1.6), p => ({ E: fieldE(p.x, p.y, p.z, V3()) }), { E: 0.005, E0: 1 / FOUR_PI },
+      'A very small test charge that does not change the field. The arrow gives the direction of E at its position; the number is its magnitude relative to E₀, the field of a unit charge at unit distance.', 4.4);
+
+    m.addEl('field', { objects: viz.objects, anchor: () => V3(-1, 2.9, 1.2),
+      card: 'Each arrow shows the direction of the electric field at a grid point; its length and opacity follow the magnitude on a clamped log scale. Lines are a representation, not physical objects.' });
+    m.addEl('surface', { objects: () => [surf.mesh, surf.edges, surf.handle], anchor: () => surf.handle.position,
+      card: 'An imaginary closed surface. Its colour shows the sign of the local flux E·n̂. Drag the handle to move it; change its shape and size in the panel.' });
+    m.addEl('qenc', { objects: () => st.charges.filter(inside).map(c => c.g), anchor: () => { const c = st.charges.find(inside); return c ? c.g.position : null; },
+      card: 'The enclosed charge is the sum of the charges inside the surface only. Dividing by ε₀ gives the expected net flux.' });
+    m.addEl('outside', { objects: () => st.charges.filter(c => !inside(c)).map(c => c.g), anchor: () => { const c = st.charges.find(c => !inside(c)); return c ? c.g.position : null; },
+      card: 'A charge outside the surface: its flux enters on one side and leaves on the other in equal amounts, so its net contribution is zero.' });
+    new Label(m, 'Gaussian surface', () => surf.handle.position, [70, -30], { elId: 'surface' });
+    new Label(m, '<b>E</b> — electric field', () => V3(-1, 2.9, 1.2), [-60, -26], { elId: 'field', cls: 'E' });
+    m.addDrag(surf.handle, { pri: 1, elId: 'surface', name: 'Gaussian surface', get: () => surf.center.clone(),
+      set: v => { surf.center.set(clamp(v.x, -4, 4), clamp(v.y, -4, 4), clamp(v.z, -4, 4)); surf.apply(); m.mark(2); }, end: () => m.mark(2) });
+  };
+  m.fieldsAt = p => ({ E: fieldE(p.x, p.y, p.z, V3()) });
+  m.recompute = lv => {
+    if (lv >= 3) viz.compute(state.view, fieldE);
+    if (lv >= 2) {
+      surf.colorBy(fieldE);
+      const fl = surf.flux(fieldE, isDragging() ? 16 : 44);
+      let qe = 0; st.charges.forEach(c => { if (inside(c)) qe += c.q; });
+      setText('roA1', fmt(fl.net)); setText('roA2', fmt(qe)); setText('roA3', fmt(fl.pos) + ' / ' + fmt(fl.neg));
+      st.charges.forEach(chargeLabel);
+    }
+    probe.update();
+  };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>∮ E·dA — numerical integral over the surface</span><b id="roA1"></b></div>' +
+    '<div class="ro"><span>Q<sub>enc</sub>/ε₀ — charges inside the surface</span><b id="roA2"></b></div>' +
+    '<div class="ro sub"><span>Outward / inward flux</span><b id="roA3"></b></div>';
+  m.controls = () =>
+    '<fieldset><legend>Gaussian surface</legend>' +
+    '<div class="seg" role="radiogroup" aria-label="Shape"><label><input type="radio" name="aShape" value="sphere"' + (surf.shape === 'sphere' ? ' checked' : '') + '> Sphere</label>' +
+    '<label><input type="radio" name="aShape" value="cube"' + (surf.shape === 'cube' ? ' checked' : '') + '> Cube</label></div>' +
+    '<label class="sl">Size (radius or half-side) <output id="aSizeO">' + surf.size.toFixed(2) + '</output><input type="range" id="aSize" min="0.6" max="4" step="0.05" value="' + surf.size + '"></label>' +
+    '<p class="hint">Drag the grey handle on top of the surface to move it.</p></fieldset>' +
+    '<fieldset><legend>Charges</legend><div class="btns">' +
+    '<button class="btn" id="aAddP">Add + charge</button><button class="btn" id="aAddN">Add − charge</button></div>' +
+    '<p class="hint" id="aSel"></p>' +
+    '<label class="sl">Selected charge magnitude |q| <output id="aQo"></output><input type="range" id="aQ" min="0.5" max="3" step="0.5" value="1"></label>' +
+    '<div class="btns"><button class="btn ghost" id="aFlip">Flip sign</button><button class="btn ghost" id="aDel">Remove selected</button></div></fieldset>';
+  m.bind = () => {
+    document.querySelectorAll('input[name=aShape]').forEach(r => r.addEventListener('change', () => { surf.shape = r.value; surf.build(); m.mark(2); UI.applyFocus(); }));
+    const sz = document.getElementById('aSize');
+    sz.addEventListener('input', () => { surf.size = +sz.value; setText('aSizeO', surf.size.toFixed(2)); surf.apply(); m.mark(2); });
+    const spot = () => { for (let k = 0; k < 30; k++) { const p = V3((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5); if (st.charges.every(c => c.g.position.distanceTo(p) > 1.2)) return p; } return V3(0, 2, 0); };
+    document.getElementById('aAddP').addEventListener('click', () => { addCharge(1, spot()); UI.applyFocus(); });
+    document.getElementById('aAddN').addEventListener('click', () => { addCharge(-1, spot()); UI.applyFocus(); });
+    document.getElementById('aDel').addEventListener('click', () => removeCharge(st.sel));
+    document.getElementById('aFlip').addEventListener('click', () => { if (st.sel) { setSign(st.sel, -st.sel.q); m.mark(3); UI.applyFocus(); } });
+    const q = document.getElementById('aQ');
+    q.addEventListener('input', () => { if (st.sel) { setSign(st.sel, Math.sign(st.sel.q) * +q.value); setText('aQo', (+q.value).toFixed(1)); m.mark(3); UI.applyFocus(); } });
+    syncSel();
+  };
+  m.tour = () => [
+    { focus: 'field', text: 'The orange arrows with solid cone heads are the electric field E. They point away from the positive charge and into the negative one, and shorten with distance from the charge.' },
+    { focus: 'surface', text: 'A closed Gaussian surface. Solid green marks where flux leaves; stippled purple marks where it enters. The term ∮E·dA adds this up over the whole surface.' },
+    { focus: 'qenc', text: 'The net flux equals Q_enc/ε₀ and nothing else. Change the surface’s shape or size: the reading stays the same as long as the same charge is inside.' },
+    { focus: 'outside', text: 'An outside charge’s flux enters and leaves in equal amounts, so it contributes zero. Drag it inside the surface and watch both readings change together.' }
+  ];
+  return m;
+}
+
+/* =====================================================================
+   (b) Gauss's law for magnetism
+   ===================================================================== */
+function createGaussB() {
+  const m = newModule({
+    key: 'b', tab: 1,
+    title: 'Gauss’s law for magnetism',
+    preset: { t: [0, 0.5, 0], th: 0.55, ph: 1.22, r: 12.5 },
+    eq: '<span class="term" data-el="surface">∮<sub>S</sub> <b>B</b> · d<b>A</b></span><span class="op">=</span><span class="term" data-el="source">0</span>',
+    diff: '∇ · <b>B</b> = 0'
+  });
+  const st = { source: 'loop' };
+  const loopSegs = new Float64Array(makeLoopSegs([], 0, 0, 0, 'y', 1, 1, 64));
+  const magArr = []; for (let k = 0; k < 8; k++) makeLoopSegs(magArr, 0, -0.7 + k * 0.2, 0, 'y', 0.35, 1.0, 40);
+  const magSegs = new Float64Array(magArr);       // bar magnet as its equivalent (Amperian) surface current
+  const SOFT_LOOP = 0.0009, SOFT_MAG = 0.0025;   // magnet: its sheet current is smeared slightly more
+  const N = SMALL ? 6 : 8, L = 3.5, grid = gridCube(L, N), spacing = 2 * L / N;
+  let viz, surf, probe, loopG, magG, srcLabel;
+  const fieldB = (x, y, z, o) => st.source === 'loop' ? bsField(loopSegs, SOFT_LOOP, x, y, z, o) : bsField(magSegs, SOFT_MAG, x, y, z, o);
+
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    loopG = new THREE.Group(); m.group.add(loopG);
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 10, 72), lambert(COL.grey)); tor.rotation.x = Math.PI / 2; loopG.add(tor);
+    for (let i = 0; i < 3; i++) {   // current direction: counter-clockwise about +y
+      const t = TAU * i / 3, c = coneMarker(COL.white, 0.26);
+      c.position.set(Math.sin(t), 0, Math.cos(t)); orientTo(c, V3(Math.cos(t), 0, -Math.sin(t))); loopG.add(c);
+    }
+    magG = new THREE.Group(); m.group.add(magG);
+    const nMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 24), lambert(0xb9bfc1)); nMesh.position.y = 0.4;
+    const sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 24), lambert(0x6f787b)); sMesh.position.y = -0.4;
+    const nS = textSprite('N', 0.36), sS = textSprite('S', 0.36); nS.position.set(0, 0.4, 0); sS.position.set(0, -0.4, 0);
+    magG.add(nMesh, sMesh, nS, sS);
+    viz = new FieldViz('B', m.group, {
+      ref: 0.015, spacing: spacing, maxArrows: N * N * N, maxHeads: 1400, step: 0.05, maxSteps: 700, bound: 9, closed: true, headGap: 1.1,
+      grid: () => grid,
+      skip: p => st.source === 'loop' && Math.hypot(Math.hypot(p.x, p.z) - 1, p.y) < 0.22,
+      seeds: () => {
+        const s = [], radii = st.source === 'loop' ? (SMALL ? [0.3, 0.6, 0.85] : [0.2, 0.45, 0.7, 0.88]) : (SMALL ? [0.12, 0.28] : [0.1, 0.2, 0.3]);
+        const naz = SMALL ? 4 : 6;
+        radii.forEach(r => { for (let j = 0; j < naz; j++) { const a = TAU * (j + 0.5 * (radii.indexOf(r) % 2)) / naz; s.push({ p: V3(r * Math.cos(a), 0, r * Math.sin(a)), sgn: 0 }); } });
+        return s;
+      }
+    });
+    surf = new GaussSurface(m.group, { center: V3(0, 1.6, 0), size: 1.0, ref: 0.05, elId: 'surface' });
+    probe = makeProbe(m, V3(2.2, -1.6, 1.2), p => ({ B: fieldB(p.x, p.y, p.z, V3()) }), { B: 0.015, B0: 0.5 },
+      'The probe reads the direction and magnitude of B at its position, relative to B₀, the field at the centre of the displayed current loop.', 3.4);
+    m.addEl('source', { objects: () => [st.source === 'loop' ? loopG : magG], anchor: () => st.source === 'loop' ? V3(-1, 0, 0) : V3(0.4, 0.5, 0),
+      card: () => st.source === 'loop'
+        ? 'A current loop acts as a magnetic dipole. There is no single pole for B to start from or end on, so the right-hand side is zero.'
+        : 'A bar magnet, modelled by its equivalent surface currents. Cut it and you get two magnets, each with two poles: there is no magnetic monopole.' });
+    m.addEl('field', { objects: viz.objects, anchor: () => V3(0, 2.6, 0.9),
+      card: 'Arrows and lines of the magnetic field B. The lines are closed: they pass through the loop or magnet and return to it, with no start or end.' });
+    m.addEl('surface', { objects: () => [surf.mesh, surf.edges, surf.handle], anchor: () => surf.handle.position,
+      card: 'A closed Gaussian surface. Every line that enters the surface also leaves it, so inward flux (stippled) balances outward flux (solid) wherever it is placed.' });
+    [loopG, magG].forEach(g => g.traverse(o => { o.userData.elId = 'source'; }));
+    srcLabel = new Label(m, '', () => st.source === 'loop' ? V3(-1, 0, 0) : V3(0.4, 0.5, 0), [-70, 34], { elId: 'source' });
+    new Label(m, 'Gaussian surface', () => surf.handle.position, [70, -26], { elId: 'surface' });
+    new Label(m, '<b>B</b> — magnetic field', () => V3(0, 2.6, 0.9), [-70, -30], { elId: 'field', cls: 'B' });
+    m.addDrag(surf.handle, { pri: 1, elId: 'surface', name: 'Gaussian surface', get: () => surf.center.clone(),
+      set: v => { surf.center.set(clamp(v.x, -3.4, 3.4), clamp(v.y, -3.4, 3.4), clamp(v.z, -3.4, 3.4)); surf.apply(); m.mark(2); }, end: () => m.mark(2) });
+    m.setSource('loop');
+  };
+  m.setSource = s => {
+    st.source = s; loopG.visible = s === 'loop'; magG.visible = s === 'magnet';
+    srcLabel.set(s === 'loop' ? 'Current loop' : 'Bar magnet');
+    m.mark(3);
+  };
+  m.fieldsAt = p => ({ B: fieldB(p.x, p.y, p.z, V3()) });
+  m.recompute = lv => {
+    if (lv >= 3) viz.compute(state.view, fieldB);
+    if (lv >= 2) {
+      surf.colorBy(fieldB);
+      const fl = surf.flux(fieldB, isDragging() ? 14 : 40);
+      setText('roB1', fmt(fl.net)); setText('roB2', fmt(fl.pos) + ' / ' + fmt(fl.neg));
+      const rel = Math.abs(fl.net) / Math.max(1e-9, fl.pos);
+      setText('roB3', fl.pos < 1e-4 ? 'Almost no field crosses the surface' : (rel < 0.02 ? 'Zero within numerical error (' + (rel * 100).toFixed(2) + '%)' : 'Numerical error ' + (rel * 100).toFixed(1) + '%: the surface passes very close to the source currents'));
+    }
+    probe.update();
+  };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>∮ B·dA — numerical integral over the surface</span><b id="roB1"></b></div>' +
+    '<div class="ro sub"><span>Outward / inward flux</span><b id="roB2"></b></div>' +
+    '<div class="ro sub"><span>Net flux / outward flux</span><b id="roB3" style="font-family:inherit;white-space:normal"></b></div>';
+  m.controls = () =>
+    '<fieldset><legend>Source</legend><div class="seg" role="radiogroup" aria-label="Source">' +
+    '<label><input type="radio" name="bSrc" value="loop"' + (st.source === 'loop' ? ' checked' : '') + '> Current loop</label>' +
+    '<label><input type="radio" name="bSrc" value="magnet"' + (st.source === 'magnet' ? ' checked' : '') + '> Bar magnet</label></div></fieldset>' +
+    '<fieldset><legend>Gaussian surface</legend><div class="seg" role="radiogroup" aria-label="Shape">' +
+    '<label><input type="radio" name="bShape" value="sphere"' + (surf.shape === 'sphere' ? ' checked' : '') + '> Sphere</label>' +
+    '<label><input type="radio" name="bShape" value="cube"' + (surf.shape === 'cube' ? ' checked' : '') + '> Cube</label></div>' +
+    '<label class="sl">Size <output id="bSizeO">' + surf.size.toFixed(2) + '</output><input type="range" id="bSize" min="0.4" max="3.2" step="0.05" value="' + surf.size + '"></label>' +
+    '<p class="hint">Drag the grey handle to move the surface anywhere, even around the N pole alone.</p></fieldset>';
+  m.bind = () => {
+    document.querySelectorAll('input[name=bSrc]').forEach(r => r.addEventListener('change', () => { m.setSource(r.value); UI.applyFocus(); }));
+    document.querySelectorAll('input[name=bShape]').forEach(r => r.addEventListener('change', () => { surf.shape = r.value; surf.build(); m.mark(2); UI.applyFocus(); }));
+    const sz = document.getElementById('bSize');
+    sz.addEventListener('input', () => { surf.size = +sz.value; setText('bSizeO', surf.size.toFixed(2)); surf.apply(); m.mark(2); });
+  };
+  m.tour = () => [
+    { focus: 'field', text: 'The blue magnetic field lines B are closed: they pass through the loop and return to it with no start or end, unlike E lines, which begin and end on charges.' },
+    { focus: 'surface', text: 'A closed Gaussian surface: solid where B leaves, stippled where it enters. Every line that enters also leaves, so the inward flux cancels the outward flux.' },
+    { focus: 'source', text: 'Drag the surface anywhere, even around the N pole alone after choosing the magnet: ∮B·dA stays zero. There is no magnetic monopole.' }
+  ];
+  return m;
+}
+
+/* =====================================================================
+   (c) Faraday's law — bar magnet moving along the axis of a fixed loop
+   ===================================================================== */
+function createFaraday() {
+  const m = newModule({
+    key: 'c', tab: 2, hasAnim: true,
+    title: 'Faraday’s law',
+    preset: { t: [0, 0, 0], th: 0.95, ph: 1.2, r: 13 },
+    eq: '<span class="term" data-el="ering">∮<sub>C</sub> <b>E</b> · d<b>l</b></span><span class="op">=</span><span class="term" data-el="lenz">−</span><span class="term" data-el="disk">dΦ<sub>B</sub> / dt</span>',
+    diff: '∇ × <b>E</b> = − ∂<b>B</b> / ∂t'
+  });
+  const AMP = 3.4, R1 = 1, R2 = 1.35, SOFT = 0.0025;
+  const st = { xm: -3, phase: Math.asin(-3 / AMP), omega: 0.9, v: 0, pol: 1, lastIn: 0, emf: 0, phi: 0, dphi: 0, t: 0, hist: [], lastHist: 0, lastRO: 0 };
+  const mArr = []; for (let k = 0; k < 8; k++) makeLoopSegs(mArr, -0.7 + k * 0.2, 0, 0, 'x', 0.35, 1.0, 40);
+  const magSegs = new Float64Array(mArr);
+  const Bloc = (x, y, z, o) => bsField(magSegs, SOFT, x, y, z, o).multiplyScalar(st.pol);   // magnet frame
+  const Bworld = (x, y, z, o) => Bloc(x - st.xm, y, z, o);
+  // Φ_B through a coaxial disk of radius rho whose plane sits at dx from the magnet centre (polar midpoint sampling)
+  function fluxDisk(rho, dx, nr, np) {
+    nr = nr || 24; np = np || 10;
+    const F = V3(), dr = rho / nr, dp = TAU / np;
+    let s = 0;
+    for (let i = 0; i < nr; i++) {
+      const r = (i + 0.5) * dr;
+      for (let j = 0; j < np; j++) { const ph = (j + 0.5) * dp; bsField(magSegs, SOFT, dx, r * Math.cos(ph), r * Math.sin(ph), F); s += F.x * r * dr * dp; }
+    }
+    return s;
+  }
+  const XS = -4.6, NT = 185, DX = 9.2 / (NT - 1);
+  let T1, T2;
+  const interp = (T, x) => { const u = clamp((x - XS) / DX, 0, NT - 1.0001), i = Math.floor(u), f = u - i; return T[i] * (1 - f) + T[i + 1] * f; };
+  const deriv = (T, x) => (interp(T, x + DX) - interp(T, x - DX)) / (2 * DX);
+
+  let viz, magG, nMesh, sMesh, nS, sS, disk, torus, ering, indB, cones = [], probe;
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    T1 = new Float64Array(NT); T2 = new Float64Array(NT);
+    for (let i = 0; i < NT; i++) { const xm = XS + i * DX; T1[i] = fluxDisk(R1, -xm); T2[i] = fluxDisk(R2, -xm); }
+
+    const axisMat = new THREE.LineDashedMaterial({ color: 0x9aa6a8, dashSize: 0.2, gapSize: 0.15, transparent: true, opacity: 0.7 });
+    const axisG = new THREE.BufferGeometry().setFromPoints([V3(-5.2, 0, 0), V3(5.2, 0, 0)]);
+    const axis = new THREE.Line(axisG, axisMat); axis.computeLineDistances(); m.group.add(axis);
+
+    torus = new THREE.Mesh(new THREE.TorusGeometry(R1, 0.05, 12, 80).rotateY(Math.PI / 2), lambert(COL.grey)); m.group.add(torus);
+    const dgeo = addFluxAttrs(new THREE.RingGeometry(0.001, R1, 40, 10).rotateY(Math.PI / 2));
+    disk = new THREE.Mesh(dgeo, fluxMaterial(0.45)); disk.renderOrder = 2; m.group.add(disk);
+
+    magG = new THREE.Group(); m.group.add(magG);
+    nMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 24).rotateZ(-Math.PI / 2), lambert(0xb9bfc1));
+    sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 24).rotateZ(-Math.PI / 2), lambert(0x6f787b));
+    nS = textSprite('N', 0.36); sS = textSprite('S', 0.36);
+    magG.add(nMesh, sMesh, nS, sS);
+    viz = new FieldViz('B', magG, {
+      ref: 0.03, spacing: 0.7, maxArrows: 400, maxHeads: 900, step: 0.05, maxSteps: 650, bound: 9, closed: true, headGap: 1.0,
+      grid: (() => { const a = [], nx = SMALL ? 9 : 12, nt = SMALL ? 4 : 6;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nt; j++) { const x = -4.2 + (i + 0.5) * 8.4 / nx, t = -2.4 + (j + 0.5) * 4.8 / nt; a.push(V3(x, t, 0), V3(x, 0, t)); }
+        return () => a; })(),
+      seeds: () => { const s = [], radii = SMALL ? [0.12, 0.28] : [0.1, 0.2, 0.3], naz = SMALL ? 4 : 6;
+        radii.forEach((r, ri) => { for (let j = 0; j < naz; j++) { const a = TAU * (j + 0.5 * (ri % 2)) / naz; s.push({ p: V3(0, r * Math.cos(a), r * Math.sin(a)), sgn: 0 }); } });
+        return s; }
+    });
+    ering = new ArrowSet('E', 16, m.group, false);
+    indB = new ArrowSet('B', 1, m.group, false);
+    for (let i = 0; i < 3; i++) { const c = coneMarker(COL.white, 0.3); m.group.add(c); cones.push(c); }
+
+    probe = makeProbe(m, V3(2.2, -1.6, 1.0), p => m.fieldsAt(p), { E: 0.02, E0: 0.1, B: 0.03, B0: 1 },
+      'The probe reads the magnet’s field B and the induced electric field E at its position, relative to B₀ = 1 and E₀ = 0.1 (normalised units). E appears only while the flux is changing.', 4.8);
+
+    const magCard = 'A bar magnet. Drag it along the axis or use the slider, or start the oscillation. Flip its polarity to see the induced current reverse.';
+    m.addEl('magnet', { objects: [nMesh, sMesh, nS, sS], anchor: () => V3(st.xm, 0.42, 0), card: magCard });
+    m.addEl('field', { objects: viz.objects, anchor: () => V3(st.xm - 1.8, 1.25, 0),
+      card: 'The magnet’s field B, computed with the Biot–Savart law from its equivalent surface currents; it moves with the magnet. Its lines are closed and pass through the magnet.' });
+    m.addEl('disk', { objects: [disk], anchor: () => V3(0, -0.55, -0.35),
+      card: 'The flat surface S bounded by the loop. The magnetic flux Φ_B is the integral of B·n̂ over it (normal n̂ along +x). What matters is its rate of change dΦ_B/dt.' });
+    m.addEl('ering', { objects: [ering.mesh, torus], anchor: () => V3(0, -R2 * 0.707, R2 * 0.707),
+      card: 'The induced electric field circulates around the axis. Its circulation around the loop, ∮E·dl, is the EMF ℰ. It exists even without a wire.' });
+    m.addEl('lenz', { objects: () => cones.concat([indB.mesh]), anchor: () => V3(0, R1, 0),
+      card: 'The induced current follows the sign of ℰ. The blue arrow at the centre is the B this current produces: it always opposes the change in flux (Lenz’s law).' });
+    m.addEl('loop', { objects: [torus], anchor: () => V3(0, R1 * 0.707, R1 * 0.707),
+      card: 'A fixed conducting loop with its axis along x. When the flux through it changes, the induced field pushes charges around it and a current flows.' });
+    m.addEl('axis', { objects: [axis], anchor: () => V3(5.0, 0, 0), card: 'The loop axis +x, which is also the direction of the normal n̂ to its surface. "Counter-clockwise" means as seen from the +x side.' });
+    cones.forEach(c => { c.userData.elId = 'lenz'; }); indB.mesh.userData.elId = 'lenz';
+
+    new Label(m, 'Bar magnet', () => V3(st.xm, 0.42, 0), [0, -46], { elId: 'magnet' });
+    new Label(m, '<b>B</b> — magnet’s field', () => V3(st.xm - 1.8, 1.25, 0), [-40, -34], { elId: 'field', cls: 'B' });
+    new Label(m, 'Loop surface S', () => V3(0, -0.55, -0.35), [-60, 52], { elId: 'disk' });
+    new Label(m, 'Conducting loop C', () => V3(0, R1 * 0.707, R1 * 0.707), [70, -40], { elId: 'loop' });
+    m.ringLabel = new Label(m, 'Induced <b>E</b>', () => V3(0, -R2 * 0.707, R2 * 0.707), [70, 40], { elId: 'ering', cls: 'E' });
+    m.lenzLabel = new Label(m, 'Induced current I', () => cones[0].visible ? cones[0].position : null, [-90, 48], { elId: 'lenz' });
+    new Label(m, '+x', () => V3(5.2, 0, 0), [16, -12], { elId: 'axis' });
+
+    m.addDrag([nMesh, sMesh, nS, sS], { pri: 0, elId: 'magnet', name: 'Magnet', get: () => V3(st.xm, 0, 0),
+      set: v => m.manualMove(clamp(v.x, -AMP, AMP)) });
+    m.setPol(1);
+  };
+  m.setPol = p => {
+    st.pol = p;
+    nMesh.position.x = 0.4 * p; sMesh.position.x = -0.4 * p; nS.position.x = 0.4 * p; sS.position.x = -0.4 * p;
+    m.mark(3);
+  };
+  m.manualMove = x => {
+    const now = performance.now() / 1000, dt = Math.max(0.016, now - st.lastIn);
+    const vin = clamp((x - st.xm) / dt, -12, 12);
+    st.v = dt > 0.3 ? vin : 0.5 * st.v + 0.5 * vin;
+    st.lastIn = now; st.xm = x;
+    if (state.playing) UI.setPlaying(false);
+    const s = document.getElementById('cPos'); if (s && document.activeElement !== s) s.value = x;
+    setText('cPosO', x.toFixed(2));
+    dyn();
+  };
+  m.fieldsAt = p => {
+    const B = Bworld(p.x, p.y, p.z, V3());
+    const rho = Math.hypot(p.y, p.z), E = V3();
+    if (rho > 0.05 && Math.abs(st.v) > 1e-6) {
+      const h = 0.02, dx = p.x - st.xm;
+      const dF = (fluxDisk(rho, dx + h, 12, 8) - fluxDisk(rho, dx - h, 12, 8)) / (2 * h) * st.pol;
+      const Ephi = dF * st.v / (TAU * rho);           // E_φ = −(dΦ/dt)/(2πρ), with dΦ/dt = −dF·v
+      E.set(0, -p.z / rho, p.y / rho).multiplyScalar(Ephi);
+    }
+    return { E: E, B: B };
+  };
+  function dyn() {
+    magG.position.x = st.xm;
+    st.phi = interp(T1, st.xm) * st.pol;
+    st.dphi = deriv(T1, st.xm) * st.pol * st.v;
+    st.emf = -st.dphi;
+    const emf2 = -deriv(T2, st.xm) * st.pol * st.v, Ephi = emf2 / (TAU * R2);
+    // disk coloured by the sign of B·n̂ (n̂ = +x)
+    const geo = disk.geometry, pos = geo.attributes.position, F = V3();
+    for (let i = 0; i < pos.count; i++) { Bworld(0, pos.getY(i), pos.getZ(i), F); setFluxColor(geo, i, F.x, 0.15); }
+    geo.attributes.color.needsUpdate = true; geo.attributes.fsign.needsUpdate = true;
+    // induced E circulating at radius R2 (from Faraday's law plus axial symmetry)
+    ering.begin();
+    if (Math.abs(Ephi) > 2e-4) {
+      const s = magScale(Math.abs(Ephi), 0.02), len = 0.8 * s, sg = Math.sign(Ephi);
+      for (let k = 0; k < 16; k++) {
+        const a = TAU * k / 16; _w.set(0, -Math.sin(a) * sg, Math.cos(a) * sg);
+        _p.set(0, R2 * Math.cos(a), R2 * Math.sin(a)).addScaledVector(_w, -len / 2);
+        ering.push(_p, _w, len, 0.35 + 0.65 * s);
+      }
+    }
+    ering.end();
+    // induced current (Lenz) and the B it produces at the centre
+    const on = Math.abs(st.emf) > 0.004, s = magScale(Math.abs(st.emf), 0.08), sg = Math.sign(st.emf);
+    cones.forEach((c, i) => {
+      const a = TAU * i / 3 + 0.4; c.visible = on;
+      c.position.set(0, R1 * Math.cos(a), R1 * Math.sin(a));
+      orientTo(c, V3(0, -Math.sin(a) * sg, Math.cos(a) * sg)); c.scale.setScalar(0.6 + 0.8 * s);
+    });
+    indB.begin();
+    if (on) { const len = 0.5 + 0.9 * s; _w.set(sg, 0, 0); _p.set(-sg * len / 2, 0, 0); indB.push(_p, _w, len, 1); }
+    indB.end();
+    probe.update();
+    const now = performance.now();
+    if (now - st.lastRO > 90) { st.lastRO = now; readouts(); }
+    req();
+  }
+  function readouts() {
+    setText('roC1', fmt(st.phi)); setText('roC2', fmt(st.dphi)); setText('roC3', fmt(st.emf)); setText('roC4', fmt(st.v, 2));
+    setText('roC5', Math.abs(st.emf) <= 0.004 ? 'No current: the flux is not changing' :
+      (st.emf > 0 ? 'Counter-clockwise as seen from +x' : 'Clockwise as seen from +x'));
+  }
+  function pushHist() {
+    st.hist.push({ t: st.t, phi: st.phi, emf: st.emf });
+    while (st.hist.length && st.t - st.hist[0].t > 8) st.hist.shift();
+    drawGraph();
+  }
+  function drawGraph() {
+    const cv = document.getElementById('graph'); if (!cv) return;
+    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#5d7476'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    if (st.hist.length < 2) return;
+    const t1 = st.t, t0 = t1 - 8;
+    const series = (key, color, dash) => {
+      let mx = 1e-6; st.hist.forEach(p => { mx = Math.max(mx, Math.abs(p[key])); });
+      g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dash); g.beginPath();
+      st.hist.forEach((p, i) => { const x = (p.t - t0) / 8 * w, y = h / 2 - p[key] / mx * (h / 2 - 8); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.stroke(); g.setLineDash([]);
+    };
+    series('phi', '#3CC8FF', []); series('emf', '#FF6A3D', [6, 4]);
+    g.fillStyle = '#E8F2F2'; g.font = '12px system-ui, sans-serif'; g.textAlign = 'left';
+    g.fillText('Φ_B (solid)   ℰ (dashed)   t →', 6, 14);
+  }
+  m.recompute = lv => { if (lv >= 3) viz.compute(state.view, Bloc); dyn(); readouts(); };
+  m.tick = dt => {
+    st.phase += st.omega * dt;
+    st.xm = AMP * Math.sin(st.phase); st.v = AMP * st.omega * Math.cos(st.phase);
+    const s = document.getElementById('cPos'); if (s) s.value = st.xm; setText('cPosO', st.xm.toFixed(2));
+    dyn();
+  };
+  m.update = dt => {
+    st.t += dt;
+    if (!state.playing || reduceMotion) {
+      if (performance.now() / 1000 - st.lastIn > 0.12 && st.v !== 0) { st.v *= Math.exp(-dt * 14); if (Math.abs(st.v) < 1e-3) st.v = 0; dyn(); }
+    }
+    if (st.t - st.lastHist > 0.05) { st.lastHist = st.t; pushHist(); }
+  };
+  m.step = () => {
+    st.phase += Math.PI / 12;
+    st.xm = AMP * Math.sin(st.phase); st.v = AMP * st.omega * Math.cos(st.phase);
+    const s = document.getElementById('cPos'); if (s) s.value = st.xm; setText('cPosO', st.xm.toFixed(2));
+    st.lastIn = performance.now() / 1000 + 1e6;   // hold this instantaneous velocity until the next step
+    dyn(); readouts();
+  };
+  m.onPlay = () => { st.phase = Math.asin(clamp(st.xm / AMP, -1, 1)); st.lastIn = 0; };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>Φ<sub>B</sub> through the loop surface (numerical)</span><b id="roC1"></b></div>' +
+    '<div class="ro"><span>dΦ<sub>B</sub>/dt</span><b id="roC2"></b></div>' +
+    '<div class="ro sum"><span>ℰ = ∮ E·dl = −dΦ<sub>B</sub>/dt (EMF)</span><b id="roC3"></b></div>' +
+    '<div class="ro sub"><span>Magnet velocity v<sub>x</sub></span><b id="roC4"></b></div>' +
+    '<div class="ro sub"><span>Induced current direction</span><b id="roC5" style="font-family:inherit;white-space:normal;font-size:.85rem"></b></div>' +
+    '<canvas id="graph" role="img" aria-label="Plot of Φ_B (solid line) and ℰ (dashed line) against time, on independent scales"></canvas>' +
+    '<div class="graphkey"><span>Φ<sub>B</sub>: solid blue line</span><span>ℰ: dashed orange line</span><span>Independent scales</span></div>';
+  m.controls = () =>
+    '<fieldset><legend>Magnet</legend>' +
+    '<label class="sl">Position on the x axis <output id="cPosO">' + st.xm.toFixed(2) + '</output><input type="range" id="cPos" min="' + (-AMP) + '" max="' + AMP + '" step="0.02" value="' + st.xm + '"></label>' +
+    '<label class="sl">Oscillation speed ω <output id="cOmO">' + st.omega.toFixed(2) + '</output><input type="range" id="cOm" min="0.3" max="2" step="0.05" value="' + st.omega + '"></label>' +
+    '<div class="btns"><button class="btn ghost" id="cPol">Flip N/S</button></div>' +
+    '<p class="hint">Moving the slider stops the oscillation; move it at different speeds and watch ℰ. The Play button in the scene resumes the oscillation.</p></fieldset>';
+  m.bind = () => {
+    const p = document.getElementById('cPos'), o = document.getElementById('cOm');
+    p.addEventListener('input', () => m.manualMove(+p.value));
+    o.addEventListener('input', () => { st.omega = +o.value; setText('cOmO', st.omega.toFixed(2)); if (reduceMotion) dyn(); });
+    document.getElementById('cPol').addEventListener('click', () => { m.setPol(-st.pol); });
+    readouts(); drawGraph();
+  };
+  m.tour = () => [
+    { focus: 'magnet', text: 'Move the magnet with the slider or start the oscillation. Its blue B arrows move with it, so the field at the loop changes.' },
+    { focus: 'disk', text: 'The magnetic flux Φ_B through the loop surface grows as the magnet approaches and shrinks as it leaves. The EMF depends on the rate of change dΦ_B/dt, not on Φ_B itself.' },
+    { focus: 'ering', text: 'A changing Φ_B produces an induced electric field that circulates around the axis. Its circulation around the loop, ∮E·dl, is the EMF ℰ.' },
+    { focus: 'lenz', text: 'The minus sign is Lenz’s law: the induced current produces a B (blue arrow at the centre) that opposes the change in flux. Reverse the magnet’s motion and the direction reverses.' }
+  ];
+  return m;
+}
+
+/* =====================================================================
+   (d) Ampère–Maxwell law — (i) straight wire, (ii) charging capacitor
+   ===================================================================== */
+const AM_EQ = '<span class="term" data-el="aloop">∮<sub>C</sub> <b>B</b> · d<b>l</b></span><span class="op">=</span><span class="term" data-el="ienc">μ₀ I<sub>enc</sub></span><span class="op">+</span><span class="term" data-el="efluxdot">μ₀ε₀ dΦ<sub>E</sub>/dt</span>';
+const AM_DIFF = '∇ × <b>B</b> = μ₀ <b>J</b> + μ₀ε₀ ∂<b>E</b>/∂t';
+function subSwitch(cur) {
+  return '<fieldset><legend>Sub-scene</legend><div class="seg" role="radiogroup" aria-label="Sub-scene">' +
+    '<label><input type="radio" name="dSub" value="i"' + (cur === 'i' ? ' checked' : '') + '> (i) Straight wire</label>' +
+    '<label><input type="radio" name="dSub" value="ii"' + (cur === 'ii' ? ' checked' : '') + '> (ii) Charging capacitor</label></div></fieldset>';
+}
+function bindSubSwitch() {
+  document.querySelectorAll('input[name=dSub]').forEach(r => r.addEventListener('change', () => UI.activate(r.value === 'i' ? MODS[3] : MODS[4])));
+}
+function wireMesh(y0, y1) {
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, y1 - y0, 12), lambert(COL.grey));
+  g.position.y = (y0 + y1) / 2; return g;
+}
+function ringLayerGrid(ys, n, L) {
+  const a = [], s = 2 * L / n;
+  ys.forEach(y => { for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) a.push(V3(-L + (i + 0.5) * s, y, -L + (k + 0.5) * s)); });
+  return a;
+}
+function circleSeeds(ys, radii) {
+  const s = []; ys.forEach(y => radii.forEach(r => s.push({ p: V3(r, y, 0), sgn: 1 }))); return s;
+}
+// circulation ∮F·dl along a closed polyline, midpoint rule
+function circulation(f, pts) {
+  const F = V3(); let s = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    f((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, F);
+    s += F.x * (b.x - a.x) + F.y * (b.y - a.y) + F.z * (b.z - a.z);
+  }
+  return s;
+}
+function loopTube(pts, radius) {
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0);
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, pts.length * 2, radius, 8, true), lambert(0xf2f2f2));
+}
+
+/* Flow markers (Ampère–Maxwell): white beads ride with the charge carriers in the wire, at a speed ∝ I.
+   Blue beads circulate on rings in the direction of B, at a speed ∝ |B| there. B itself is steady:
+   the blue beads only show its direction and relative strength, like a dye in a steady stream. */
+let FLOW_ON = true;
+function makeFlow(parentB, parentI, fieldB, rings, wireSegs) {
+  const bB = [], bI = [], per = 6;
+  rings.forEach(g => { for (let k = 0; k < per; k++) bB.push({ y: g.y, r: g.r, a: TAU * k / per + g.r }); });
+  wireSegs.forEach(sg => { const n = Math.max(2, Math.round((sg[1] - sg[0]) / 0.7)); for (let k = 0; k < n; k++) bI.push({ y0: sg[0], y1: sg[1], y: sg[0] + (k + 0.5) * (sg[1] - sg[0]) / n }); });
+  const mB = new THREE.InstancedMesh(new THREE.SphereGeometry(0.065, 10, 8), new THREE.MeshBasicMaterial({ color: COL.B, transparent: true, opacity: 0.95 }), bB.length);
+  const mI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 }), bI.length);
+  parentB.add(mB); parentI.add(mI);
+  const M = new THREE.Matrix4(), F = V3();
+  const f = { mB: mB, mI: mI };
+  f.place = () => {
+    bB.forEach((b, i) => { M.makeTranslation(b.r * Math.cos(b.a), b.y, b.r * Math.sin(b.a)); mB.setMatrixAt(i, M); });
+    bI.forEach((b, i) => { M.makeTranslation(0, b.y, 0); mI.setMatrixAt(i, M); });
+    mB.instanceMatrix.needsUpdate = mI.instanceMatrix.needsUpdate = true;
+    mB.visible = mI.visible = FLOW_ON; req();
+  };
+  f.advance = (dt, I) => {
+    bB.forEach(b => {
+      const x = b.r * Math.cos(b.a), z = b.r * Math.sin(b.a); fieldB(x, b.y, z, F);
+      const vt = clamp((-F.x * Math.sin(b.a) + F.z * Math.cos(b.a)) * 3, -1.6, 1.6);   // B·φ̂ with φ̂ = (−sin a, 0, cos a)
+      b.a += vt / b.r * dt;
+    });
+    bI.forEach(b => { const L = b.y1 - b.y0; b.y = b.y0 + ((b.y - b.y0 + I * 0.8 * dt) % L + L) % L; });
+    f.place();
+  };
+  f.place();
+  return f;
+}
+const FLOW_CTRL = () => '<fieldset><legend>Flow markers</legend><label class="chk"><input type="checkbox" id="flowChk"' + (FLOW_ON ? ' checked' : '') + '> Show moving markers</label>' +
+  '<p class="hint">White beads move with the charges in the wire (speed ∝ I). Blue beads travel around in the direction of B, faster where B is stronger. A steady current makes a steady B: the beads show its direction, the field itself does not change.</p></fieldset>';
+function bindFlow(f) { const c = document.getElementById('flowChk'); if (c) c.addEventListener('change', () => { FLOW_ON = c.checked; f.place(); }); }
+
+function createAmpereWire() {
+  const m = newModule({
+    key: 'd1', tab: 3, sub: 'i', hasAnim: true,
+    title: 'Ampère–Maxwell law — (i) long straight wire',
+    preset: { t: [0, 0, 0], th: 0.6, ph: 1.02, r: 13.5 }, eq: AM_EQ, diff: AM_DIFF
+  });
+  const st = { I: 2, R: 1.6, shape: 'circle', c: V3(0, 0, 0) };
+  // infinite straight wire on the y axis: B = μ0 I /(2π ρ) φ̂, φ̂ = ŷ × ρ̂ (right-hand rule)
+  const fieldB = (x, y, z, o) => { const r2 = x * x + z * z + 0.0025, k = st.I / (TAU * r2); return o.set(k * z, 0, -k * x); };
+  const ys = SMALL ? [-2, 1.6] : [-2.6, 0, 2.6], n = SMALL ? 7 : 9;
+  const grid = ringLayerGrid(ys, n, 4);
+  let viz, wireG, loopG, tube = null, diskM = null, patch, handle, ocones = [], probe, flow;
+
+  function pathPts(N) {   // counter-clockwise about +y, i.e. normal of the bounded surface is +y
+    const pts = [];
+    if (st.shape === 'circle') {
+      for (let i = 0; i < N; i++) { const t = TAU * i / N; pts.push(V3(st.c.x + st.R * Math.cos(t), 0, st.c.z - st.R * Math.sin(t))); }
+    } else {
+      const R = st.R, C = [[R, -R], [R, R], [-R, R], [-R, -R]], q = Math.max(1, Math.round(N / 4));
+      for (let k = 0; k < 4; k++) { const a = C[k], b = C[(k + 1) % 4];
+        for (let j = 0; j < q; j++) { const u = a[0] + (b[0] - a[0]) * j / q, w = a[1] + (b[1] - a[1]) * j / q; pts.push(V3(st.c.x + u, 0, st.c.z - w)); } }
+    }
+    return pts;
+  }
+  function winding(pts) {   // how many times the loop encircles the wire (positive = counter-clockwise about +y)
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      let d = Math.atan2(-b.z, b.x) - Math.atan2(-a.z, a.x);
+      if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; s += d;
+    }
+    return Math.round(s / TAU);
+  }
+  function rebuildLoop() {
+    if (tube) { loopG.remove(tube); tube.geometry.dispose(); m.group.remove(diskM); diskM.geometry.dispose(); }
+    const local = pathPts(st.shape === 'circle' ? 96 : 160).map(p => p.sub(st.c));
+    tube = loopTube(local, 0.045); tube.userData.elId = 'aloop'; loopG.add(tube);
+    const shape = new THREE.Shape(local.map(p => new THREE.Vector2(p.x, p.z)));
+    diskM = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfc8c9, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    diskM.userData.elId = 'surf'; m.group.add(diskM);
+    ocones.forEach((c, k) => {
+      const i = Math.floor(local.length * (k + 0.5) / 4), a = local[i], b = local[(i + 1) % local.length];
+      c.position.copy(a); orientTo(c, _p.subVectors(b, a));
+    });
+    handle.position.copy(local[0]);
+    placeLoop();
+  }
+  function placeLoop() { loopG.position.copy(st.c); diskM.position.copy(st.c); req(); }
+
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    wireG = new THREE.Group(); m.group.add(wireG);
+    wireG.add(wireMesh(-6, 6));
+    m.curCones = [-3.2, 3.2].map(y => { const c = coneMarker(COL.white, 0.34); c.position.y = y; wireG.add(c); return c; });
+    loopG = new THREE.Group(); m.group.add(loopG);
+    for (let k = 0; k < 4; k++) { const c = coneMarker(0xf2f2f2, 0.24); c.userData.elId = 'aloop'; loopG.add(c); ocones.push(c); }
+    handle = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), lambert(COL.greyL)); handle.userData.elId = 'aloop'; loopG.add(handle);
+    patch = new THREE.Mesh(addFluxAttrs(new THREE.CircleGeometry(0.2, 24).rotateX(-Math.PI / 2)), fluxMaterial(0.9));
+    patch.position.y = 0.01; patch.userData.elId = 'surf'; m.group.add(patch);
+    viz = new FieldViz('B', m.group, {
+      ref: 0.03, spacing: 8 / n, maxArrows: grid.length, maxHeads: 600, step: 0.06, maxSteps: 700, bound: 9, closed: true, headGap: 1.2,
+      grid: () => grid, skip: p => p.x * p.x + p.z * p.z < 0.12,
+      seeds: () => circleSeeds(SMALL ? [0] : [-2.6, 0, 2.6], SMALL ? [0.8, 1.7, 3] : [0.7, 1.4, 2.3, 3.3])
+    });
+    probe = makeProbe(m, V3(2.4, 1.4, 1.6), p => ({ B: fieldB(p.x, p.y, p.z, V3()) }), { B: 0.03, B0: 1 / TAU },
+      'The probe reads the direction and magnitude of B at its position, relative to B₀, the field of a wire carrying unit current at unit distance.', 4);
+
+    m.addEl('wire', { objects: [wireG], term: 'ienc', anchor: () => V3(0, 3.6, 0),
+      card: 'A very long straight wire carrying a steady current I; the white arrows show its direction. Change its value and sign in the panel.' });
+    m.addEl('surf', { objects: () => [diskM, patch], term: 'ienc', anchor: () => V3(st.c.x - st.R * 0.5, 0, st.c.z + st.R * 0.5),
+      card: 'A flat surface bounded by the Amperian loop. The small coloured disc is where the wire pierces it: solid green if the current is along the normal +y, stippled purple if against it.' });
+    m.addEl('aloop', { objects: () => [tube, handle].concat(ocones), anchor: () => V3(st.c.x + st.R * 0.71, 0, st.c.z - st.R * 0.71),
+      card: 'An imaginary closed Amperian loop; the white arrows show the direction of dl. Drag the handle to move it horizontally; change its shape and size in the panel.' });
+    m.addEl('ienc', { objects: () => [diskM, wireG].concat(patch.visible ? [patch] : []), anchor: () => patch.visible ? V3(0, 0, 0) : V3(0, 3.6, 0),
+      card: () => 'The enclosed current is the current that pierces the surface bounded by the loop. The loop winds around the wire ' + st.wind + ' time(s).' });
+    m.addEl('efluxdot', { objects: [], card: 'There is no changing electric field here, so this term is zero. Switch to sub-scene (ii) to see its role inside the capacitor.' });
+    flow = makeFlow(m.group, wireG, fieldB, (SMALL ? [0] : [-2.6, 0, 2.6]).flatMap(y => (SMALL ? [0.8, 1.7, 3] : [0.7, 1.4, 2.3, 3.3]).map(r => ({ y: y, r: r }))), [[-6, 6]]);
+    m.addEl('field', { objects: viz.objects.concat([flow.mB]), anchor: () => V3(2.6, 2.6, 0),
+      card: 'The magnetic field B forms circles around the wire by the right-hand rule, with magnitude ∝ 1/r (exact analytic expression for an infinite wire).' });
+    m.curCones.forEach(c => { c.userData.elId = 'wire'; });
+
+    new Label(m, 'Current-carrying wire I', () => V3(0, 3.6, 0), [70, -20], { elId: 'wire' });
+    new Label(m, 'Amperian loop C', () => V3(st.c.x + st.R * 0.71, 0, st.c.z - st.R * 0.71), [60, 38], { elId: 'aloop' });
+    new Label(m, 'Surface S bounded by C', () => V3(st.c.x - st.R * 0.5, 0, st.c.z + st.R * 0.5), [-60, 40], { elId: 'surf' });
+    new Label(m, '<b>B</b> — magnetic field', () => V3(2.6, 2.6, 0), [-50, -34], { elId: 'field', cls: 'B' });
+    m.addDrag([handle], { pri: 1, elId: 'aloop', name: 'Amperian loop', plane: V3(0, 1, 0), get: () => st.c.clone(),
+      set: v => { st.c.set(clamp(v.x, -3.5, 3.5), 0, clamp(v.z, -3.5, 3.5)); placeLoop(); m.mark(2); } });
+    rebuildLoop();
+  };
+  m.onActivate = () => { if (tube) tube.userData.drag = handle.userData.drag; };
+  m.fieldsAt = p => ({ B: fieldB(p.x, p.y, p.z, V3()) });
+  m.tick = dt => flow.advance(dt, st.I);
+  m.step = () => flow.advance(0.4, st.I);
+  m.recompute = lv => {
+    if (lv >= 3) {
+      viz.compute(state.view, fieldB);
+      m.curCones.forEach(c => { orientTo(c, V3(0, st.I >= 0 ? 1 : -1, 0)); c.visible = Math.abs(st.I) > 0.01; });
+    }
+    if (lv >= 2) {
+      if (tube) tube.userData.drag = handle.userData.drag;
+      const pts = pathPts(480), circ = circulation(fieldB, pts);
+      st.wind = winding(pts);
+      const Ienc = st.I * st.wind;
+      patch.visible = st.wind !== 0;
+      const geo = patch.geometry; for (let i = 0; i < geo.attributes.position.count; i++) setFluxColor(geo, i, Ienc, 0.2);
+      geo.attributes.color.needsUpdate = geo.attributes.fsign.needsUpdate = true;
+      setText('roD1', fmt(circ)); setText('roD2', fmt(Ienc)); setText('roD3', fmt(0)); setText('roD4', fmt(Ienc));
+      setText('roD5', st.wind === 0 ? 'The loop does not encircle the wire' : 'The loop encircles the wire ' + st.wind + ' time(s)');
+    }
+    probe.update();
+  };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>∮ B·dl — numerical sum around the loop</span><b id="roD1"></b></div>' +
+    '<div class="ro"><span>μ₀ I<sub>enc</sub> — current piercing the surface</span><b id="roD2"></b></div>' +
+    '<div class="ro"><span>μ₀ε₀ dΦ<sub>E</sub>/dt — no changing E</span><b id="roD3"></b></div>' +
+    '<div class="ro sum"><span>Right-hand side total</span><b id="roD4"></b></div>' +
+    '<div class="ro sub"><span>Loop winding</span><b id="roD5" style="font-family:inherit;white-space:normal;font-size:.85rem"></b></div>';
+  m.controls = () => subSwitch('i') +
+    '<fieldset><legend>Wire</legend><label class="sl">Current I <output id="dIO">' + st.I.toFixed(1) + '</output><input type="range" id="dI" min="-3" max="3" step="0.1" value="' + st.I + '"></label></fieldset>' +
+    '<fieldset><legend>Amperian loop</legend><div class="seg" role="radiogroup" aria-label="Shape">' +
+    '<label><input type="radio" name="dShape" value="circle"' + (st.shape === 'circle' ? ' checked' : '') + '> Circle</label>' +
+    '<label><input type="radio" name="dShape" value="square"' + (st.shape === 'square' ? ' checked' : '') + '> Square</label></div>' +
+    '<label class="sl">Size <output id="dRO">' + st.R.toFixed(2) + '</output><input type="range" id="dR" min="0.4" max="3.4" step="0.05" value="' + st.R + '"></label>' +
+    '<p class="hint">Drag the grey handle on the loop to move it horizontally, even away from the wire.</p></fieldset>' + FLOW_CTRL();
+  m.bind = () => {
+    bindSubSwitch(); bindFlow(flow);
+    const I = document.getElementById('dI'), R = document.getElementById('dR');
+    I.addEventListener('input', () => { st.I = +I.value; setText('dIO', st.I.toFixed(1)); m.mark(3); });
+    R.addEventListener('input', () => { st.R = +R.value; setText('dRO', st.R.toFixed(2)); rebuildLoop(); m.mark(2); UI.applyFocus(); });
+    document.querySelectorAll('input[name=dShape]').forEach(r => r.addEventListener('change', () => { st.shape = r.value; rebuildLoop(); m.mark(2); UI.applyFocus(); }));
+  };
+  m.tour = () => [
+    { focus: 'field', text: 'The magnetic field B forms circles around the wire by the right-hand rule: thumb along the current, fingers along B. It weakens with distance.' },
+    { focus: 'aloop', text: 'An Amperian loop is an imaginary closed curve; its white arrows show the direction of dl. The circulation ∮B·dl is computed numerically by adding B·dl along it.' },
+    { focus: 'ienc', text: 'Change the size or shape: the circulation stays μ₀I. Drag the loop away from the wire: no current pierces the surface, so the circulation becomes zero.' }
+  ];
+  return m;
+}
+
+function createAmpereCap() {
+  const m = newModule({
+    key: 'd2', tab: 3, sub: 'ii', hasAnim: true,
+    title: 'Ampère–Maxwell law — (ii) charging capacitor',
+    preset: { t: [0, -0.4, 0], th: 0.55, ph: 1.28, r: 13 }, eq: AM_EQ, diff: AM_DIFF
+  });
+  const R = 1.5, H = 0.5, YL = -1.6, QMAX = 8;
+  const st = { I: 1, Q: 2, rL: 2.3, surf: 'S1', lastRO: 0 };
+  // ideal model: conduction current I in the wires; in the gap, the displacement current is spread uniformly over the plates
+  const fieldB = (x, y, z, o) => {
+    const r2 = x * x + z * z; let Ie = st.I;
+    if (Math.abs(y) < H) Ie = st.I * Math.min(r2 / (R * R), 1);
+    const k = Ie / (TAU * (r2 + 0.0025)); return o.set(k * z, 0, -k * x);
+  };
+  const dEdt = (x, y, z, o) => (Math.abs(y) < H && x * x + z * z < R * R) ? o.set(0, st.I / (Math.PI * R * R), 0) : o.set(0, 0, 0);
+  const wireAt = y => Math.abs(y) > H + 0.04;
+  const ys = SMALL ? [YL, 0, 2.4] : [-3, YL, 0, 2.6], n = SMALL ? 6 : 8, grid = ringLayerGrid(ys, n, 3.6);
+  let flow, viz, wiresG, platesG, eArrows, eHeads, eLines, loopG, tube, ocones = [], S1, S1patch, S2cap, S2wall, sprites = [], probe;
+  const gapPts = []; [[0, 1], [0.6, 6], [1.15, 10]].forEach(rn => { for (let j = 0; j < rn[1]; j++) { const a = TAU * j / rn[1]; gapPts.push([rn[0] * Math.cos(a), rn[0] * Math.sin(a)]); } });
+
+  function diskIntegral(y, rad) {         // ∫ ε0 ∂E/∂t · ŷ dA over a horizontal disk (polar midpoint sampling)
+    const nr = 400, np = 48, dr = rad / nr, dp = TAU / np, F = V3(); let s = 0;
+    for (let i = 0; i < nr; i++) { const r = (i + 0.5) * dr; for (let j = 0; j < np; j++) { const a = (j + 0.5) * dp; dEdt(r * Math.cos(a), y, r * Math.sin(a), F); s += F.y * r * dr * dp; } }
+    return s;
+  }
+  function wallIntegral() {               // ∫ ε0 ∂E/∂t · n̂ dA over the cylindrical side of the bag surface
+    const na = 96, ny = 24, da = TAU / na, dy = (0 - YL) / ny, F = V3(); let s = 0;
+    for (let i = 0; i < na; i++) { const a = (i + 0.5) * da, c = Math.cos(a), sn = Math.sin(a);
+      for (let j = 0; j < ny; j++) { dEdt(st.rL * c, YL + (j + 0.5) * dy, st.rL * sn, F); s += (F.x * c + F.z * sn) * st.rL * da * dy; } }
+    return s;
+  }
+  function rhs() {
+    let Ic = 0, Dd = 0;
+    if (st.surf === 'S1') { if (wireAt(YL)) Ic += st.I; Dd += diskIntegral(YL, st.rL); }
+    else { if (wireAt(0)) Ic += st.I; Dd += diskIntegral(0, st.rL) + wallIntegral(); }
+    return { Ic: Ic, Dd: Dd };
+  }
+  const loopPts = N => { const p = []; for (let i = 0; i < N; i++) { const t = TAU * i / N; p.push(V3(st.rL * Math.cos(t), YL, -st.rL * Math.sin(t))); } return p; };
+
+  function rebuild() {
+    if (tube) { loopG.remove(tube); tube.geometry.dispose(); [S1, S2cap, S2wall].forEach(o => { m.group.remove(o); o.geometry.dispose(); }); }
+    tube = loopTube(loopPts(96).map(p => V3(p.x, 0, p.z)), 0.045); tube.userData.elId = 'aloop'; loopG.add(tube);
+    const lp = loopPts(96);
+    ocones.forEach((c, k) => { const i = Math.floor(96 * (k + 0.5) / 4), a = lp[i], b = lp[(i + 1) % 96]; c.position.set(a.x, 0, a.z); orientTo(c, _p.subVectors(b, a)); });
+    S1 = new THREE.Mesh(new THREE.RingGeometry(0.001, st.rL, 64, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xbfc8c9, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    S1.position.y = YL; S1.userData.elId = 'surf';
+    S2cap = new THREE.Mesh(addFluxAttrs(new THREE.RingGeometry(0.001, st.rL, 64, 30).rotateX(-Math.PI / 2)), fluxMaterial(0.5));
+    S2cap.userData.elId = 'surf';
+    S2wall = new THREE.Mesh(new THREE.CylinderGeometry(st.rL, st.rL, -YL, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfc8c9, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+    S2wall.position.y = YL / 2; S2wall.userData.elId = 'surf';
+    m.group.add(S1, S2cap, S2wall);
+    showSurf();
+  }
+  function showSurf() {
+    const s1 = st.surf === 'S1';
+    S1.visible = S1patch.visible = s1; S2cap.visible = S2wall.visible = !s1;
+    const r = document.querySelector('input[name=dSurf][value=' + st.surf + ']'); if (r) r.checked = true;
+    m.mark(2); req();
+  }
+  m.setSurf = s => { st.surf = s; showSurf(); UI.applyFocus(); };
+  function gapE() {
+    const E = st.Q / (Math.PI * R * R), Emax = QMAX / (Math.PI * R * R), frac = E / Emax;
+    const len = 0.9 * frac, lines = state.view === 'lines';
+    eArrows.begin(); eHeads.begin(); const segs = [];
+    if (frac > 0.005) gapPts.forEach(p => {
+      if (lines) { segs.push(p[0], -H + 0.05, p[1], p[0], H - 0.05, p[1]); eHeads.push(_p.set(p[0], 0, p[1]), UP, 0.35, 0.3 + 0.7 * frac); }
+      else eArrows.push(_p.set(p[0], -len / 2, p[1]), UP, len, 0.4 + 0.6 * frac);
+    });
+    eArrows.end(); eHeads.end();
+    eLines.geometry.dispose(); eLines.geometry = new THREE.BufferGeometry(); eLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3));
+    eLines.material.opacity = (0.3 + 0.7 * frac) * (eLines.material.userData.dimF || 1);
+    sprites.forEach(s => { s.material.opacity = (0.25 + 0.75 * clamp(st.Q / QMAX, 0, 1)) * (s.material.userData.dimF || 1); });
+    setText('roDc5', st.Q.toFixed(2)); setText('roDc6', E.toFixed(3));
+    req();
+  }
+
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    wiresG = new THREE.Group(); m.group.add(wiresG);
+    wiresG.add(wireMesh(-6, -H - 0.04), wireMesh(H + 0.04, 6));
+    [-3.4, 3.4].forEach(y => { const c = coneMarker(COL.white, 0.34); c.position.y = y; wiresG.add(c); });
+    platesG = new THREE.Group(); m.group.add(platesG);
+    [-H, H].forEach(y => { const p = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.08, 48), lambert(COL.grey, { opacity: 0.85 })); p.position.y = y + (y < 0 ? -0.04 : 0.04); platesG.add(p); });
+    for (let j = 0; j < 6; j++) {
+      const a = TAU * j / 6 + 0.3, sp = textSprite('+', 0.3), sn = textSprite('−', 0.3);
+      sp.position.set(1.1 * Math.cos(a), -H - 0.2, 1.1 * Math.sin(a)); sn.position.set(1.1 * Math.cos(a), H + 0.2, 1.1 * Math.sin(a));
+      platesG.add(sp, sn); sprites.push(sp, sn);
+    }
+    eArrows = new ArrowSet('E', gapPts.length, m.group, false);
+    eHeads = new ArrowSet('E', gapPts.length, m.group, true);
+    eLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COL.E, transparent: true, opacity: 0.8 }));
+    m.group.add(eLines);
+    eLines.material.userData.dynamic = true; sprites.forEach(sp => { sp.material.userData.dynamic = true; });
+    m.onFocus = gapE;
+    loopG = new THREE.Group(); loopG.position.y = YL; m.group.add(loopG);
+    for (let k = 0; k < 4; k++) { const c = coneMarker(0xf2f2f2, 0.24); c.userData.elId = 'aloop'; loopG.add(c); ocones.push(c); }
+    S1patch = new THREE.Mesh(addFluxAttrs(new THREE.CircleGeometry(0.2, 24).rotateX(-Math.PI / 2)), fluxMaterial(0.9));
+    S1patch.position.y = YL + 0.01; S1patch.userData.elId = 'surf'; m.group.add(S1patch);
+    viz = new FieldViz('B', m.group, {
+      ref: 0.02, spacing: 7.2 / n, maxArrows: grid.length, maxHeads: 600, step: 0.06, maxSteps: 700, bound: 9, closed: true, headGap: 1.2,
+      grid: () => grid, skip: p => { const r2 = p.x * p.x + p.z * p.z; return Math.abs(p.y) > H ? r2 < 0.09 : r2 < 0.02; },
+      seeds: () => circleSeeds(SMALL ? [YL, 0] : [YL, 0, 2.6], SMALL ? [0.8, 1.7, 2.8] : [0.7, 1.3, 2.0, 3.0])
+    });
+    probe = makeProbe(m, V3(1.0, 0, 0.9), p => ({ B: fieldB(p.x, p.y, p.z, V3()) }), { B: 0.02, B0: 1 / TAU },
+      'The probe reads B at its position relative to B₀, the field of a unit-current wire at unit distance. Put it between the plates: B is there even though no conduction current is.', 3.6);
+
+    m.addEl('wire', { objects: [wiresG], term: 'ienc', anchor: () => V3(0, -3.8, 0),
+      card: 'The circuit wires carry the charging current I into the bottom plate and out of the top plate. No conduction current crosses the gap between the plates.' });
+    m.addEl('plates', { objects: [platesG], term: null, anchor: () => V3(R, H, 0),
+      card: 'The capacitor plates. Charge + builds up on the bottom plate and − on the top one, growing as it charges, so E between them grows.' });
+    m.addEl('efield', { objects: [eArrows.mesh, eHeads.mesh, eLines], term: 'efluxdot', anchor: () => V3(-0.6, 0, 0),
+      card: 'The electric field E between the plates (ideal and uniform, zero outside). It grows as the capacitor charges; arrow length here is linear in |E|. The rate of change of its flux is the displacement current.' });
+    m.addEl('surf', { objects: () => st.surf === 'S1' ? [S1, S1patch] : [S2cap, S2wall], term: () => st.surf === 'S1' ? 'ienc' : 'efluxdot',
+      anchor: () => st.surf === 'S1' ? V3(-st.rL * 0.6, YL, st.rL * 0.6) : V3(-st.rL * 0.6, 0, st.rL * 0.6),
+      card: () => st.surf === 'S1'
+        ? 'Surface S₁: a flat disc bounded by the loop and pierced by the wire (green spot).'
+        : 'Surface S₂: a "bag" bounded by the same loop whose cap passes between the plates; no wire pierces it. Green where ∂E/∂t·n̂ is positive.' });
+    m.addEl('aloop', { objects: () => [tube].concat(ocones), anchor: () => V3(st.rL * 0.71, YL, -st.rL * 0.71),
+      card: 'One Amperian loop bounds both S₁ and S₂; the white arrows show the direction of dl. Change its radius in the panel.' });
+    m.addEl('ienc', { objects: () => st.surf === 'S1' ? [S1, S1patch, wiresG] : [wiresG], anchor: () => st.surf === 'S1' ? V3(0, YL, 0) : V3(0, -3.8, 0),
+      card: () => st.surf === 'S1' ? 'The wire pierces S₁, so the enclosed current is the charging current I.' : 'No wire pierces S₂, so the enclosed current is zero.' });
+    m.addEl('efluxdot', { objects: () => st.surf === 'S2' ? [S2cap, S2wall, eArrows.mesh, eHeads.mesh, eLines] : [eArrows.mesh, eHeads.mesh, eLines],
+      anchor: () => V3(-0.6, 0, 0),
+      card: () => st.surf === 'S2'
+        ? 'The displacement current ε₀ dΦ_E/dt through the cap of S₂. It is not charge moving between the plates but the rate of change of electric flux, and it equals I.'
+        : 'S₁ does not pass between the plates and the electric field is zero there, so this term is zero for this surface.' });
+    flow = makeFlow(m.group, wiresG, fieldB, (SMALL ? [YL, 0] : [YL, 0, 2.6]).flatMap(y => (SMALL ? [0.8, 1.7, 2.8] : [0.7, 1.3, 2.0, 3.0]).map(r => ({ y: y, r: r }))), [[-6, -H - 0.04], [H + 0.04, 6]]);
+    m.addEl('field', { objects: viz.objects.concat([flow.mB]), anchor: () => V3(2.4, 2.6, 0),
+      card: 'The magnetic field B circles the axis, and it also exists between the plates where there is no conduction current: the changing electric field produces it.' });
+
+    new Label(m, 'Wire — I', () => V3(0, -3.8, 0), [60, 10], { elId: 'wire' });
+    new Label(m, 'Capacitor plates', () => V3(R, H, 0), [70, -30], { elId: 'plates' });
+    new Label(m, '<b>E</b> between the plates', () => V3(-0.6, 0, 0), [-80, -40], { elId: 'efield', cls: 'E' });
+    m.surfLabel = new Label(m, '', () => st.surf === 'S1' ? V3(-st.rL * 0.6, YL, st.rL * 0.6) : V3(-st.rL * 0.6, 0, st.rL * 0.6), [-50, 46], { elId: 'surf' });
+    new Label(m, 'Amperian loop C', () => V3(st.rL * 0.71, YL, -st.rL * 0.71), [60, 40], { elId: 'aloop' });
+    new Label(m, '<b>B</b> — magnetic field', () => V3(2.4, 2.6, 0), [-40, -32], { elId: 'field', cls: 'B' });
+    rebuild();
+  };
+  m.fieldsAt = p => ({ B: fieldB(p.x, p.y, p.z, V3()) });
+  m.recompute = lv => {
+    if (lv >= 3) viz.compute(state.view, fieldB);
+    if (lv >= 2) {
+      const circ = circulation(fieldB, loopPts(480)), r = rhs();
+      const geo = S2cap.geometry, pos = geo.attributes.position, F = V3();
+      for (let i = 0; i < pos.count; i++) { dEdt(pos.getX(i), 0, pos.getZ(i), F); setFluxColor(geo, i, F.y, 0.05); }
+      geo.attributes.color.needsUpdate = geo.attributes.fsign.needsUpdate = true;
+      const pg = S1patch.geometry; for (let i = 0; i < pg.attributes.position.count; i++) setFluxColor(pg, i, st.I, 0.2);
+      pg.attributes.color.needsUpdate = pg.attributes.fsign.needsUpdate = true;
+      setText('roDc1', fmt(circ)); setText('roDc2', fmt(r.Ic)); setText('roDc3', fmt(r.Dd)); setText('roDc4', fmt(r.Ic + r.Dd));
+      m.surfLabel.set(st.surf === 'S1' ? 'Surface S₁ (flat)' : 'Surface S₂ (bag)');
+    }
+    gapE(); probe.update();
+  };
+  m.tick = dt => { st.Q += st.I * dt * 0.6; if (st.Q > QMAX) st.Q = 0.2; gapE(); flow.advance(dt, st.I); };
+  m.step = () => { st.Q += st.I * 0.5; if (st.Q > QMAX) st.Q = 0.2; gapE(); flow.advance(0.4, st.I); };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>∮ B·dl — numerical sum around the loop</span><b id="roDc1"></b></div>' +
+    '<div class="ro"><span>μ₀ I<sub>enc</sub> — conduction current through the chosen surface</span><b id="roDc2"></b></div>' +
+    '<div class="ro"><span>μ₀ε₀ dΦ<sub>E</sub>/dt — numerical integral over the chosen surface</span><b id="roDc3"></b></div>' +
+    '<div class="ro sum"><span>Right-hand side total</span><b id="roDc4"></b></div>' +
+    '<div class="ro sub"><span>Charge Q on the bottom plate (relative)</span><b id="roDc5"></b></div>' +
+    '<div class="ro sub"><span>E between the plates (relative)</span><b id="roDc6"></b></div>';
+  m.controls = () => subSwitch('ii') +
+    '<fieldset><legend>Surface bounded by C</legend><div class="seg" role="radiogroup" aria-label="Surface">' +
+    '<label><input type="radio" name="dSurf" value="S1"' + (st.surf === 'S1' ? ' checked' : '') + '> S₁ flat, pierced by the wire</label>' +
+    '<label><input type="radio" name="dSurf" value="S2"' + (st.surf === 'S2' ? ' checked' : '') + '> S₂ passes between the plates</label></div></fieldset>' +
+    '<fieldset><legend>Circuit</legend>' +
+    '<label class="sl">Charging rate: charging current I <output id="dcIO">' + st.I.toFixed(2) + '</output><input type="range" id="dcI" min="0.2" max="2" step="0.05" value="' + st.I + '"></label>' +
+    '<label class="sl">Amperian loop radius <output id="dcRO">' + st.rL.toFixed(2) + '</output><input type="range" id="dcR" min="1.8" max="3.4" step="0.05" value="' + st.rL + '"></label>' +
+    '<p class="hint">The loop radius is larger than the plates so that the wall of S₂ does not cut through a plate.</p></fieldset>' + FLOW_CTRL();
+  m.bind = () => {
+    bindSubSwitch(); bindFlow(flow);
+    document.querySelectorAll('input[name=dSurf]').forEach(r => r.addEventListener('change', () => m.setSurf(r.value)));
+    const I = document.getElementById('dcI'), Rr = document.getElementById('dcR');
+    I.addEventListener('input', () => { st.I = +I.value; setText('dcIO', st.I.toFixed(2)); m.mark(3); });
+    Rr.addEventListener('input', () => { st.rL = +Rr.value; setText('dcRO', st.rL.toFixed(2)); rebuild(); UI.applyFocus(); });
+  };
+  m.tour = () => [
+    { focus: 'ienc', action: () => m.setSurf('S1'), text: 'The flat surface S₁ is bounded by the Amperian loop and pierced by the wire, so the enclosed current I gives ∮B·dl = μ₀I. There is no changing electric field at this surface.' },
+    { focus: 'efluxdot', action: () => m.setSurf('S2'), text: 'S₂ is bounded by the same loop but passes between the plates, so no wire pierces it. There, E grows as the capacitor charges, and the term μ₀ε₀ dΦ_E/dt appears.' },
+    { focus: 'aloop', text: 'The circulation ∮B·dl is the same because the loop is the same, and the right-hand sides agree once the displacement current is included. It is a changing E, not charge crossing the gap.' },
+    { focus: 'field', text: 'Look at the B arrows between the plates: the magnetic field exists where there is no conduction current, produced by the changing electric field alone. Try the probe there.' }
+  ];
+  return m;
+}
+
+/* =====================================================================
+   (e) Synthesis — linearly polarised plane wave along +x
+   ===================================================================== */
+function createWave() {
+  const m = newModule({
+    key: 'e', tab: 4, hasAnim: true,
+    title: 'Synthesis — the electromagnetic wave',
+    preset: { t: [0.5, 0, 0], th: 0.62, ph: 1.12, r: 15 },
+    eq: '<div><span class="term" data-el="loopE">∮<sub>C₁</sub> <b>E</b> · d<b>l</b></span><span class="op">=</span>−<span class="term" data-el="surfB">dΦ<sub>B</sub>/dt</span></div>' +
+        '<div><span class="term" data-el="loopB">∮<sub>C₂</sub> <b>B</b> · d<b>l</b></span><span class="op">=</span><span class="term" data-el="surfE">μ₀ε₀ dΦ<sub>E</sub>/dt</span></div>' +
+        '<div><span class="term" data-el="prop">c = 1/√(μ₀ε₀)</span></div>' +
+        '<div class="eqsub">Wave equations</div>' +
+        '<div><span class="term" data-el="fieldE">∇²<b>E</b> = μ₀ε₀ ∂²<b>E</b>/∂t²</span></div>' +
+        '<div><span class="term" data-el="fieldB">∇²<b>B</b> = μ₀ε₀ ∂²<b>B</b>/∂t²</span></div>' +
+        '<div class="eqsub">Plane-wave solution in this scene</div>' +
+        '<div><span class="term" data-el="fieldE"><b>E</b> = E₀ cos(kx − ωt) ŷ</span></div>' +
+        '<div><span class="term" data-el="fieldB"><b>B</b> = B₀ cos(kx − ωt) ẑ</span></div>' +
+        '<div class="small"><span class="term" data-el="fields">E₀ = cB₀</span><span class="op">,</span><span class="term" data-el="lambda">k = 2π/λ</span><span class="op">,</span><span class="term" data-el="omega">ω = 2πf = ck</span></div>',
+    diff: '∇ × <b>E</b> = −∂<b>B</b>/∂t ,  ∇ × <b>B</b> = μ₀ε₀ ∂<b>E</b>/∂t<br>Taking the curl of each and using ∇·<b>E</b> = ∇·<b>B</b> = 0 in empty space gives the two wave equations above, with speed c = 1/√(μ₀ε₀).'
+  });
+  const E0 = 1.5, W = 0.8, HH = 0.8, NA = SMALL ? 30 : 44, X0 = -6.3, X1 = 6.3;
+  const st = { f: 0.25, t: 0, x0: -0.6, lastRO: 0 };
+  const om = () => TAU * st.f;               // ω = 2πf ; k = ω/c with c = 1
+  const Ey = (x, t) => E0 * Math.cos(om() * x - om() * t);
+  const Bz = (x, t) => E0 * Math.cos(om() * x - om() * t);   // B = E/c, c = 1
+  let eA, bA, eCurve, bCurve, loopEG, loopBG, surfB, surfE, propG, cross, probe, ruler;
+  const RY = E0 + 0.55;                       // height of the wavelength ruler above the axis
+
+  function rect(corners, mat) {
+    const g = new THREE.Group();
+    for (let i = 0; i < 4; i++) g.add(cylinderBetween(corners[i], corners[(i + 1) % 4], 0.028, mat));
+    for (const i of [0, 2]) { const a = corners[i], b = corners[i + 1], c = coneMarker(0xf2f2f2, 0.22); c.position.addVectors(a, b).multiplyScalar(0.5); orientTo(c, _p.subVectors(b, a)); g.add(c); }
+    return g;
+  }
+  const cE = () => [V3(st.x0, -HH, 0), V3(st.x0 + W, -HH, 0), V3(st.x0 + W, HH, 0), V3(st.x0, HH, 0)];   // normal +z
+  const cB = () => [V3(st.x0, 0, HH), V3(st.x0 + W, 0, HH), V3(st.x0 + W, 0, -HH), V3(st.x0, 0, -HH)];   // normal +y
+  function planeFlux(comp, t) {               // Σ F_n dA over the W × 2HH rectangle (16 × 16 midpoints)
+    const n = 16, dx = W / n, dA = dx * (2 * HH / n); let s = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) s += comp(st.x0 + (i + 0.5) * dx, t) * dA;   // plane wave: no dependence on the second coordinate
+    return s;
+  }
+  function numerics() {
+    const t = st.t, d = 1e-3;
+    const circE = circulation((x, y, z, o) => o.set(0, Ey(x, t), 0), pathOf(cE(), 20));
+    const circB = circulation((x, y, z, o) => o.set(0, 0, Bz(x, t)), pathOf(cB(), 20));
+    const dPhiB = (planeFlux(Bz, t + d) - planeFlux(Bz, t - d)) / (2 * d);
+    const dPhiE = (planeFlux(Ey, t + d) - planeFlux(Ey, t - d)) / (2 * d);
+    setText('roE1', fmt(circE)); setText('roE2', fmt(-dPhiB)); setText('roE3', fmt(circB)); setText('roE4', fmt(dPhiE));
+    const xc = st.x0 + W / 2, h = 1e-2;      // wave equation at the loops' centre, by second central differences
+    const dxx = (Ey(xc + h, t) - 2 * Ey(xc, t) + Ey(xc - h, t)) / (h * h), dtt = (Ey(xc, t + h) - 2 * Ey(xc, t) + Ey(xc, t - h)) / (h * h);
+    setText('roE7', fmt(dxx)); setText('roE8', fmt(dtt));
+    setText('roE5', 'f = ' + st.f.toFixed(2) + ' , λ = c/f = ' + (1 / st.f).toFixed(2) + ' , T = ' + (1 / st.f).toFixed(2));
+  }
+  function pathOf(corners, k) { const p = []; for (let i = 0; i < 4; i++) { const a = corners[i], b = corners[(i + 1) % 4]; for (let j = 0; j < k; j++) p.push(V3().lerpVectors(a, b, j / k)); } return p; }
+  function draw() {
+    const t = st.t, lines = state.view === 'lines';
+    eA.begin(); bA.begin();
+    for (let i = 0; i < NA; i++) {
+      if (lines && i % 3) continue;
+      const x = X0 + (X1 - X0) * i / (NA - 1), e = Ey(x, t), b = Bz(x, t);
+      if (Math.abs(e) > 0.03) eA.push(_p.set(x, 0, 0), _w.set(0, Math.sign(e), 0), Math.abs(e), 0.95, 0.55);
+      if (Math.abs(b) > 0.03) bA.push(_p.set(x, 0, 0), _w.set(0, 0, Math.sign(b)), Math.abs(b), 0.95, 0.55);
+    }
+    eA.end(); bA.end();
+    eCurve.visible = bCurve.visible = lines;
+    if (lines) {
+      const pe = eCurve.geometry.attributes.position, pb = bCurve.geometry.attributes.position;
+      for (let i = 0; i < pe.count; i++) { const x = X0 + (X1 - X0) * i / (pe.count - 1); pe.setXYZ(i, x, Ey(x, t), 0); pb.setXYZ(i, x, 0, Bz(x, t)); }
+      pe.needsUpdate = pb.needsUpdate = true;
+    }
+    // flux-sign colouring of the two small surfaces
+    [[surfB, (x) => Bz(x, t)], [surfE, (x) => Ey(x, t)]].forEach(pair => {
+      const geo = pair[0].geometry, pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) setFluxColor(geo, i, pair[1](st.x0 + W / 2 + pos.getX(i)), 0.4);
+      geo.attributes.color.needsUpdate = geo.attributes.fsign.needsUpdate = true;
+    });
+    // wavelength ruler: one λ = c/f, ending at the right end of the scene
+    const lam = 1 / st.f, rp = ruler.geometry.attributes.position, xb = X1, xa = Math.max(X1 - lam, X0 - 0.3);
+    [[xa, RY, 0], [xb, RY, 0], [xa, RY - 0.2, 0], [xa, RY + 0.2, 0], [xb, RY - 0.2, 0], [xb, RY + 0.2, 0]].forEach((q, i) => rp.setXYZ(i, q[0], q[1], q[2]));
+    rp.needsUpdate = true;
+    // E × B at the centre of the loops
+    const xc = st.x0 + W / 2, S = Ey(xc, t) * Bz(xc, t) / (E0 * E0);
+    cross.visible = S > 0.04; cross.position.set(xc, 0, 0); cross.scale.set(1, Math.max(0.05, S) * 1.4, 1);
+    probe.update();
+    const now = performance.now(); if (now - st.lastRO > 90) { st.lastRO = now; numerics(); }
+    req();
+  }
+  function placeLoops() { loopEG.position.x = loopBG.position.x = st.x0; surfB.position.x = surfE.position.x = st.x0 + W / 2; }
+
+  m.build = () => {
+    m.group = new THREE.Group(); scene.add(m.group);
+    const axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(X0 - 0.3, 0, 0), V3(X1 + 0.3, 0, 0)]), new THREE.LineBasicMaterial({ color: 0x9aa6a8, transparent: true, opacity: 0.8 }));
+    m.group.add(axis);
+    eA = new ArrowSet('E', NA, m.group, false); bA = new ArrowSet('B', NA, m.group, false);
+    const mk = col => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(241 * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 })); l.frustumCulled = false; m.group.add(l); return l; };
+    eCurve = mk(COL.E); bCurve = mk(COL.B);
+    const wm = lambert(0xf2f2f2);
+    loopEG = rect([V3(0, -HH, 0), V3(W, -HH, 0), V3(W, HH, 0), V3(0, HH, 0)], wm); m.group.add(loopEG);
+    loopBG = rect([V3(0, 0, HH), V3(W, 0, HH), V3(W, 0, -HH), V3(0, 0, -HH)], lambert(0xf2f2f2)); m.group.add(loopBG);
+    surfB = new THREE.Mesh(addFluxAttrs(new THREE.PlaneGeometry(W, 2 * HH, 8, 8)), fluxMaterial(0.4)); m.group.add(surfB);
+    surfE = new THREE.Mesh(addFluxAttrs(new THREE.PlaneGeometry(W, 2 * HH, 8, 8).rotateX(-Math.PI / 2)), fluxMaterial(0.4)); m.group.add(surfE);
+    propG = plainArrow(0xf2f2f2, 1.8, 0.04); propG.rotation.z = -Math.PI / 2; propG.position.set(4.4, -2.2, 0); m.group.add(propG);
+    ruler = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf2f2f2, transparent: true, opacity: 0.9 }));
+    ruler.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)); ruler.frustumCulled = false; m.group.add(ruler);
+    cross = plainArrow(0xf2f2f2, 1, 0.035); cross.rotation.z = -Math.PI / 2; m.group.add(cross);
+    probe = makeProbe(m, V3(-2.2, -1.9, 0.6), p => ({ E: V3(0, Ey(p.x, st.t), 0), B: V3(0, 0, Bz(p.x, st.t)) }), { E: 0.05, E0: E0, B: 0.05, B0: E0 },
+      'The probe reads E and B at its position relative to the amplitudes E₀ and B₀ = E₀/c. In a plane wave the field does not vary with y or z, only with x and t.', 6);
+    placeLoops();
+
+    m.addEl('fieldE', { objects: [eA.mesh, eCurve], anchor: () => V3(-4.6, 1.1, 0), card: 'The electric field E oscillates along y. Arrow length here is linear in its instantaneous value.' });
+    m.addEl('fieldB', { objects: [bA.mesh, bCurve], anchor: () => V3(-4.6, 0, 1.1), card: 'The magnetic field B oscillates along z, perpendicular to E and in phase with it. It is drawn at the same scale because c = 1.' });
+    m.addEl('fields', { objects: [eA.mesh, eCurve, bA.mesh, bCurve], anchor: () => V3(-4.6, 1.1, 0), card: 'E and B are perpendicular to each other and to the direction of propagation, and they are in phase.' });
+    m.addEl('lambda', { objects: [ruler, eA.mesh, eCurve], anchor: () => V3(X1 - Math.min(0.5 / st.f, (X1 - X0) / 2), RY, 0),
+      card: () => 'The wavelength λ = c/f = ' + (1 / st.f).toFixed(2) + ' is the distance between neighbouring crests, shown by the white ruler. The wave number k = 2π/λ says how fast the phase changes along x.' });
+    m.addEl('omega', { objects: [eA.mesh, bA.mesh], anchor: () => V3(st.x0 + W / 2, -E0 - 0.3, 0),
+      card: () => 'The angular frequency ω = 2πf = ' + om().toFixed(2) + ' sets how fast E and B oscillate at any one point. Change f with the Frequency slider: with c fixed, ω = ck, so a higher f also means a larger k and a shorter λ.' });
+    m.addEl('loopE', { objects: [loopEG], anchor: () => V3(st.x0 + W, HH, 0), card: 'Loop C₁ lies in the xy plane (the plane of E). Its normal is ẑ, along B, so the circulation of E around it is tied to the change of B flux through it.' });
+    m.addEl('surfB', { objects: [surfB], anchor: () => V3(st.x0 + W / 2, -HH * 0.5, 0), card: 'The surface of loop C₁. Its colour shows the local sign of B·ẑ; the flux Φ_B is summed numerically over it and its time derivative uses a central difference.' });
+    m.addEl('loopB', { objects: [loopBG], anchor: () => V3(st.x0 + W, 0, -HH), card: 'Loop C₂ lies in the xz plane (the plane of B). Its normal is ŷ, along E, so the circulation of B around it is tied to the change of E flux through it.' });
+    m.addEl('surfE', { objects: [surfE], anchor: () => V3(st.x0 + W / 2, 0, HH * 0.5), card: 'The surface of loop C₂. Its colour shows the local sign of E·ŷ; the flux Φ_E is summed numerically over it.' });
+    m.addEl('prop', { objects: [propG, cross, axis], anchor: () => V3(5.3, -2.2, 0), card: 'The direction of propagation is +x. The white arrow at the loops is E×B computed at each instant: it always points toward +x because E and B change sign together.' });
+
+    new Label(m, '<b>E</b> (electric field)', () => V3(-4.6, 1.1, 0), [-30, -36], { elId: 'fieldE', cls: 'E' });
+    new Label(m, '<b>B</b> (magnetic field)', () => V3(-4.6, 0, 1.1), [-40, 36], { elId: 'fieldB', cls: 'B' });
+    new Label(m, 'Loop C₁ in the E plane', () => V3(st.x0 + W, HH, 0), [60, -34], { elId: 'loopE' });
+    new Label(m, 'Loop C₂ in the B plane', () => V3(st.x0 + W, 0, -HH), [70, 30], { elId: 'loopB' });
+    new Label(m, 'λ', () => V3(X1 - Math.min(0.5 / st.f, (X1 - X0) / 2), RY, 0), [0, -26], { elId: 'lambda' });
+    new Label(m, 'Propagation ∥ E×B', () => V3(5.3, -2.2, 0), [0, 34], { elId: 'prop' });
+    m.addDrag([loopEG, loopBG], { pri: 1, elId: 'loopE', name: 'Loops C₁ and C₂', plane: V3(0, 0, 1), get: () => V3(st.x0, 0, 0),
+      set: v => { st.x0 = clamp(v.x, -6, 5.4); placeLoops(); const s = document.getElementById('eX'); if (s) s.value = st.x0; setText('eXO', st.x0.toFixed(2)); m.mark(2); } });
+  };
+  m.fieldsAt = p => ({ E: V3(0, Ey(p.x, st.t), 0), B: V3(0, 0, Bz(p.x, st.t)) });
+  m.recompute = () => { draw(); numerics(); };
+  m.tick = dt => { st.t += dt; draw(); };
+  m.step = () => { st.t += 1 / (16 * st.f); draw(); numerics(); };
+  m.readouts = () => RO_NOTE +
+    '<div class="ro"><span>∮<sub>C₁</sub> E·dl (numerical)</span><b id="roE1"></b></div>' +
+    '<div class="ro sum"><span>−dΦ<sub>B</sub>/dt through C₁</span><b id="roE2"></b></div>' +
+    '<div class="ro"><span>∮<sub>C₂</sub> B·dl (numerical)</span><b id="roE3"></b></div>' +
+    '<div class="ro sum"><span>μ₀ε₀ dΦ<sub>E</sub>/dt through C₂</span><b id="roE4"></b></div>' +
+    '<div class="ro"><span>∂²E<sub>y</sub>/∂x² at the loops (numerical)</span><b id="roE7"></b></div>' +
+    '<div class="ro sum"><span>μ₀ε₀ ∂²E<sub>y</sub>/∂t² at the loops</span><b id="roE8"></b></div>' +
+    '<div class="ro sub" style="display:block"><span>Frequency, wavelength and period (c = 1)</span><br><b id="roE5" style="font-size:.85rem"></b></div>';
+  m.controls = () =>
+    '<fieldset><legend>Wave</legend>' +
+    '<label class="sl">Frequency f <output id="eFO">' + st.f.toFixed(2) + '</output><input type="range" id="eF" min="0.1" max="0.6" step="0.01" value="' + st.f + '"></label>' +
+    '<p class="hint">The speed is fixed at c = 1, so the wavelength λ = c/f shortens as the frequency rises.</p>' +
+    '<label class="sl">Loops position on x <output id="eXO">' + st.x0.toFixed(2) + '</output><input type="range" id="eX" min="-6" max="5.4" step="0.05" value="' + st.x0 + '"></label></fieldset>';
+  m.bind = () => {
+    const f = document.getElementById('eF'), x = document.getElementById('eX');
+    f.addEventListener('input', () => { const ph = om() * st.t; st.f = +f.value; st.t = ph / om(); setText('eFO', st.f.toFixed(2)); m.mark(2); });
+    x.addEventListener('input', () => { st.x0 = +x.value; setText('eXO', st.x0.toFixed(2)); placeLoops(); m.mark(2); });
+  };
+  m.tour = () => [
+    { focus: 'fields', text: 'E (orange, cone head) oscillates vertically and B (blue, double-ring head) horizontally. They are perpendicular and in phase: they reach their maximum and zero together.' },
+    { focus: 'loopE', text: 'Loop C₁ lies in the plane of E. The circulation of E around it equals minus the rate of change of B flux through it: a changing B produces E (Faraday’s law). Compare the two readings.' },
+    { focus: 'loopB', text: 'Loop C₂ lies in the plane of B. The circulation of B around it equals μ₀ε₀ times the rate of change of E flux through it: a changing E produces B (Maxwell’s term).' },
+    { focus: 'prop', text: 'This mutual generation makes the wave self-sustaining, travelling at c = 1/√(μ₀ε₀) in the direction of E×B. Raise the frequency: the wavelength λ = c/f shortens while the speed stays the same.' }
+  ];
+  return m;
+}
+/* ----- 4 Assessment: concept check. Each question: outcome, module index in MODS, options (first is correct), explanation ----- */
+const QUIZ = [
+  { o: 3, m: 0, q: 'A closed sphere surrounds a +1 charge. A −1 charge sits just outside the sphere. In this simulation’s units (ε₀ = 1), what is the net electric flux ∮E·dA through the sphere?',
+    a: ['+1', '0', '−1', '+2'],
+    x: 'Only enclosed charge counts: Q_enc/ε₀ = +1. The outside charge sends as much flux in through one side as out through the other, so it adds zero to the net value even though it changes E on the surface.' },
+  { o: 3, m: 0, q: 'You double the radius of a Gaussian sphere centred on a single +1 charge, with no other charge entering it. What happens to the net flux?',
+    a: ['It stays the same', 'It doubles, because the area is larger', 'It falls to a quarter, because E ∝ 1/r²', 'It becomes zero'],
+    x: 'Area grows as r² while E falls as 1/r², so the product is unchanged. The flux depends only on the enclosed charge, not on the size or shape of the surface.' },
+  { o: 2, m: 1, q: 'A closed surface is drawn around only the north-pole end of a bar magnet. What is the net magnetic flux through it?',
+    a: ['Zero', 'Positive, because field lines leave the north pole', 'Negative, because field lines enter at the south pole', 'It depends on how strong the magnet is'],
+    x: 'B lines inside the magnet run from S to N, so every line that leaves the surface also enters it. There is no isolated “magnetic charge” to enclose, so ∮B·dA = 0 for any closed surface.' },
+  { o: 1, m: 1, q: 'Which statement is the physical meaning of ∮B·dA = 0?',
+    a: ['There are no magnetic monopoles; B lines have no start or end points', 'Magnetic fields are always weaker than electric fields', 'A steady current produces no magnetic field', 'Magnetic flux through any surface is always zero'],
+    x: 'The law is about closed surfaces. The flux through an open surface, such as a loop, can be large; that is exactly what Faraday’s law uses.' },
+  { o: 4, m: 2, q: 'The north pole of a magnet moves toward a wire loop, so the magnetic flux through the loop increases. The induced current produces a magnetic field at the loop’s centre that…',
+    a: ['points opposite to the magnet’s field there, opposing the increase', 'points the same way as the magnet’s field, adding to it', 'is zero, because the loop has no battery', 'points along the loop wire'],
+    x: 'This is the minus sign in ∮E·dl = −dΦ_B/dt (Lenz’s law). The induced current always acts against the change in flux that drives it.' },
+  { o: 3, m: 2, q: 'The magnet is held still at the centre of the loop, where the flux through the loop is largest. What is the EMF ∮E·dl?',
+    a: ['Zero, because the flux is not changing', 'Maximum, because the flux is maximum', 'Negative, because the north pole faces the loop', 'Equal to the flux Φ_B'],
+    x: 'EMF depends on the rate of change of flux, not on the flux itself. A large but steady flux induces nothing.' },
+  { o: 3, m: 3, q: 'A circular Amperian loop lies next to a long straight wire carrying current, but does not enclose it. B is clearly non-zero along the loop. What is ∮B·dl?',
+    a: ['Zero', 'μ₀I, the same as when it encloses the wire', 'Half of μ₀I', 'It cannot be found without the loop’s radius'],
+    x: 'Along the loop, B is partly with dl and partly against it, and the two parts cancel exactly. Non-zero B on a loop does not mean a non-zero circulation; only current through the loop counts.' },
+  { o: 4, m: 4, q: 'A capacitor is charging. A loop circles the wire, and you choose a surface S₂ bounded by that loop that passes between the plates, so no wire crosses it. Which term gives ∮B·dl for this surface?',
+    a: ['μ₀ε₀ dΦ_E/dt, from the growing electric field between the plates', 'μ₀I_enc, from charge flowing across the gap', 'Neither; ∮B·dl must be zero for this surface', 'Both terms, each equal to μ₀I'],
+    x: 'No charge crosses S₂, but the electric flux through it grows as the plates charge. Maxwell’s displacement term supplies exactly μ₀I, so the circulation is the same for S₁ and S₂, as it must be for one loop.' },
+  { o: 2, m: 5, q: 'A plane electromagnetic wave travels in the +x direction, and its electric field oscillates along y. Along which axis does its magnetic field oscillate?',
+    a: ['z', 'y, in the same direction as E', 'x, along the direction of travel', 'It has no fixed direction'],
+    x: 'E, B and the travel direction are mutually perpendicular, and E × B points along the travel: ŷ × ẑ = x̂. E and B are also in phase.' },
+  { o: 4, m: 5, q: 'Why can an electromagnetic wave keep travelling through empty space with no charges or currents?',
+    a: ['A changing B creates E (Faraday) and a changing E creates B (Ampère–Maxwell), so each keeps regenerating the other', 'The wave carries electric charge along with it', 'Space contains a medium that vibrates', 'The fields stay attached to the antenna that produced them'],
+    x: 'Without Maxwell’s displacement term, a changing E could not produce B and there would be no wave. Together the two laws give the speed c = 1/√(μ₀ε₀).' }
+];
+const OUTCOME_NAMES = ['', 'Outcome 1: state and explain the laws', 'Outcome 2: interpret field patterns', 'Outcome 3: flux and circulation', 'Outcome 4: E–B coupling and waves'];
+const MOD_NAMES = ['Gauss’s law (E)', 'Gauss’s law (B)', 'Faraday’s law', 'Ampère–Maxwell: wire', 'Ampère–Maxwell: capacitor', 'EM wave'];
+const quizState = { answered: 0, score: 0 };
+function shuffled(n) { const p = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; }
+function quizUpdateScore() {
+  $('#quizScore').innerHTML = '<span>Score: ' + quizState.score + ' / ' + QUIZ.length + '</span><span>Answered ' + quizState.answered + ' of ' + QUIZ.length + '</span>';
+  if (quizState.answered < QUIZ.length) return;
+  const s = quizState.score, pct = Math.round(100 * s / QUIZ.length), r = $('#quizResult');
+  const msg = s === QUIZ.length ? 'Excellent: every concept is secure.' : pct >= 70 ? 'Good work. Read the explanations for the questions you missed and revisit those modules.' : 'Revisit the modules linked under the questions you missed, then try again.';
+  const missed = QUIZ.map((d, i) => d.ok ? null : 'Q' + (i + 1) + ' (' + MOD_NAMES[d.m] + ')').filter(Boolean);
+  r.innerHTML = '<h3>Final score: ' + s + ' / ' + QUIZ.length + ' (' + pct + '%)</h3><p>' + msg + '</p>' + (missed.length ? '<p>To review: ' + missed.join(', ') + '.</p>' : '');
+  r.hidden = false; r.focus({ preventScroll: false });
+}
+function buildQuiz() {
+  quizState.answered = 0; quizState.score = 0; $('#quizResult').hidden = true;
+  const ol = $('#quiz'); ol.innerHTML = '';
+  QUIZ.forEach((d, qi) => {
+    d.ok = false;
+    const li = document.createElement('li'), fs = document.createElement('fieldset');
+    fs.innerHTML = '<legend>' + d.q + '</legend><p class="tag">' + OUTCOME_NAMES[d.o] + ' · Module: ' + MOD_NAMES[d.m] + '</p>';
+    shuffled(d.a.length).forEach(ai => {
+      const lab = document.createElement('label');
+      lab.innerHTML = '<input type="radio" name="q' + qi + '" value="' + ai + '"><span>' + d.a[ai] + '</span><span class="mk"></span>';
+      fs.appendChild(lab);
+    });
+    const fb = document.createElement('div'); fb.className = 'fb'; fb.hidden = true; fb.setAttribute('aria-live', 'polite');
+    fs.addEventListener('change', e => {
+      const pick = +e.target.value; d.ok = pick === 0;
+      fs.querySelectorAll('label').forEach(l => {
+        const v = +l.querySelector('input').value;
+        if (v === 0) { l.classList.add('right'); l.querySelector('.mk').textContent = '✓ Correct answer'; }
+        else if (v === pick) { l.classList.add('wrong'); l.querySelector('.mk').textContent = '✗ Your answer'; }
+      });
+      fs.disabled = true; quizState.answered++; if (d.ok) quizState.score++;
+      fb.innerHTML = (d.ok ? '<b class="ok">✓ Correct, 1 mark.</b> ' : '<b class="no">✗ Not quite, 0 marks.</b> The correct answer is: ' + d.a[0] + '. ') + d.x +
+        '<br><button class="btn ghost" type="button">Explore in the simulator: ' + MOD_NAMES[d.m] + '</button>';
+      fb.querySelector('button').addEventListener('click', () => { showView('sim'); activate(MODS[d.m]); });
+      fb.hidden = false; quizUpdateScore();
+    });
+    li.appendChild(fs); li.appendChild(fb); ol.appendChild(li);
+  });
+  quizUpdateScore();
+}
+
+/* =====================================================================
+   UI layer: tabs, signalling (highlight / dim), cards, tours, input
+   ===================================================================== */
+const UI = { cur: null, drag: null, sel: null, selIdx: -1, pinned: null, hover: null, lastD: null, cardId: null,
+  tour: { active: false, i: 0, focus: null } };
+const MODS = [createGaussE(), createGaussB(), createFaraday(), createAmpereWire(), createAmpereCap(), createWave()];
+const tabModule = i => i === 3 ? (UI.lastD || MODS[3]) : MODS[i < 3 ? i : 5];
+
+const cardLine = document.createElementNS(SVGNS, 'line'); cardLine.setAttribute('class', 'cardline'); leaderSvg.appendChild(cardLine);
+const tourLine = document.createElementNS(SVGNS, 'line'); tourLine.setAttribute('class', 'cardline'); leaderSvg.appendChild(tourLine);
+
+function activate(m) {
+  if (UI.cur === m) return;
+  endTour(true); hideCard(); selectDrag(null, true);
+  if (UI.cur) { UI.cur.active = false; UI.cur.group.visible = false; UI.cur.labels.forEach(l => l.hide()); }
+  UI.cur = m;
+  if (!m.built) { m.build(); m.built = true; }
+  m.active = true; m.group.visible = true;
+  if (m.tab === 3) UI.lastD = m;
+  UI.pinned = null; UI.hover = null;
+  renderPanel(m);
+  setPreset(m.preset);
+  m.mark(3);
+  if (m.onActivate) m.onActivate();
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.tab === m.tab)));
+  updatePlayUI(); applyFocus();
+  announce(document.getElementById('modTitle').textContent);
+}
+function renderPanel(m) {
+  $('#modTitle').innerHTML = m.title;
+  $('#eqMain').innerHTML = m.eq; $('#eqMain').classList.toggle('multi', m.key === 'e');
+  $('#eqDiff').innerHTML = m.diff;
+  $('#readouts').innerHTML = m.readouts();
+  $('#controls').innerHTML = m.controls();
+  m.bind();
+  document.querySelectorAll('#eqMain .term').forEach(s => {
+    s.tabIndex = 0; s.setAttribute('role', 'button');
+    s.setAttribute('aria-label', 'Equation term ' + s.textContent + ': highlights the matching element in the scene');
+    const id = s.dataset.el;
+    s.addEventListener('mouseenter', () => { UI.hover = id; applyFocus(); });
+    s.addEventListener('mouseleave', () => { UI.hover = null; applyFocus(); });
+    s.addEventListener('focus', () => { UI.hover = id; applyFocus(); });
+    s.addEventListener('blur', () => { UI.hover = null; applyFocus(); });
+    s.addEventListener('click', () => termClick(id));
+    s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); termClick(id); } });
+  });
+}
+function termClick(id) {
+  if (!UI.tour.active) UI.pinned = UI.pinned === id ? null : id;
+  applyFocus();
+  if (UI.pinned === id || UI.tour.active) showCard(id); else hideCard();
+}
+
+/* ----- signalling: glow the focused element and its term, dim everything else ----- */
+function styleObj(o, dim, glow) {
+  o.traverse(c => {
+    const mt = c.material; if (!mt) return;
+    (Array.isArray(mt) ? mt : [mt]).forEach(x => {
+      const u = x.userData;
+      if (u.baseOp === undefined) { u.baseOp = x.opacity; u.baseDW = x.depthWrite; if (x.emissive) u.baseEm = x.emissive.getHex(); }
+      u.dimF = dim ? 0.15 : 1;
+      if (!u.dynamic) x.opacity = Math.min(1, u.baseOp * u.dimF * (glow && u.baseOp < 0.6 ? 1.6 : 1));
+      x.depthWrite = dim ? false : u.baseDW;
+      if (x.emissive) x.emissive.setHex(glow ? 0x2f8a8f : u.baseEm);
+    });
+  });
+}
+function focusId() { return UI.hover || (UI.tour.active ? UI.tour.focus : UI.pinned); }
+function applyFocus() {
+  const m = UI.cur; if (!m) return;
+  const fid = focusId(), el = fid ? m.els[fid] : null;
+  const hl = new Set(objsOf(el)), all = new Set();
+  Object.keys(m.els).forEach(k => objsOf(m.els[k]).forEach(o => { if (o) all.add(o); }));
+  all.forEach(o => styleObj(o, !!el && !hl.has(o), hl.has(o)));
+  m.labels.forEach(l => {
+    const lo = l.elId ? m.els[l.elId] : null;
+    const on = !!el && !!lo && (l.elId === fid || objsOf(lo).some(o => hl.has(o)));
+    l.el.classList.toggle('dim', !!el && !on); l.el.classList.toggle('glow', on);
+    l.el.classList.toggle('kbd', !!UI.sel && l.elId === UI.sel.elId);
+  });
+  const tid = el ? termOf(el) : null;
+  document.querySelectorAll('#eqMain .term').forEach(s => s.classList.toggle('active', !!tid && s.dataset.el === tid));
+  if (m.onFocus) m.onFocus();
+  req();
+}
+
+/* ----- object cards ----- */
+function showCard(id) {
+  const el = UI.cur && UI.cur.els[id];
+  if (!el || !el.card) { hideCard(); return; }
+  UI.cardId = id;
+  $('#infoText').textContent = typeof el.card === 'function' ? el.card() : el.card;
+  $('#infoCard').hidden = false; req();
+}
+function hideCard() { UI.cardId = null; $('#infoCard').hidden = true; cardLine.style.display = 'none'; req(); }
+$('#infoClose').addEventListener('click', hideCard);
+
+function toScreen(p, w, h) {
+  if (!p) return null;
+  _v.copy(p).project(camera);
+  if (_v.z > 1 || _v.z < -1) return null;
+  return { x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h };
+}
+function lineTo(line, a, rect) {   // from point a to the nearest point of a DOM rect (scene coordinates)
+  const bx = clamp(a.x, rect.l, rect.r), by = clamp(a.y, rect.t, rect.b);
+  line.setAttribute('x1', a.x); line.setAttribute('y1', a.y); line.setAttribute('x2', bx); line.setAttribute('y2', by);
+  line.style.display = '';
+}
+function updateOverlays() {
+  const m = UI.cur; if (!m) return;
+  const w = host.clientWidth, h = host.clientHeight;
+  m.labels.forEach(l => l.update(w, h));
+  const hostR = host.getBoundingClientRect();
+  // info card next to its object, connected by a leader line
+  const card = $('#infoCard');
+  if (!card.hidden && UI.cardId) {
+    const el = m.els[UI.cardId], s = el && el.anchor ? toScreen(el.anchor(), w, h) : null;
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    let x = 12, y = 52;
+    if (s) { x = s.x + 36; y = s.y + 26; if (x + cw > w - 8) x = s.x - cw - 36; if (y + ch > h - 8) y = s.y - ch - 26; }
+    x = clamp(x, 8, Math.max(8, w - cw - 8)); y = clamp(y, 46, Math.max(46, h - ch - 8));
+    card.style.left = x + 'px'; card.style.top = y + 'px'; card.style.right = 'auto';
+    if (s) lineTo(cardLine, s, { l: x, r: x + cw, t: y, b: y + ch }); else cardLine.style.display = 'none';
+  } else cardLine.style.display = 'none';
+  // tour card leader line to the highlighted element
+  const tc = $('#tourCard');
+  if (UI.tour.active && !tc.hidden) {
+    const el = m.els[UI.tour.focus], s = el && el.anchor ? toScreen(el.anchor(), w, h) : null;
+    const r = tc.getBoundingClientRect();
+    if (s) lineTo(tourLine, s, { l: r.left - hostR.left, r: r.right - hostR.left, t: r.top - hostR.top, b: r.bottom - hostR.top }); else tourLine.style.display = 'none';
+  } else tourLine.style.display = 'none';
+  // equation term ↔ scene element link
+  termSvg.innerHTML = '';
+  const fid = focusId(), el = fid ? m.els[fid] : null, span = document.querySelector('#eqMain .term.active');
+  if (el && span && el.anchor) {
+    const s = toScreen(el.anchor(), w, h), r = span.getBoundingClientRect();
+    if (s && r.bottom > 0 && r.top < window.innerHeight && s.x >= 0 && s.x <= w && s.y >= 0 && s.y <= h) {
+      const ax = s.x + hostR.left, ay = s.y + hostR.top;
+      const sx = ax < r.left ? r.left : (ax > r.right ? r.right : (r.left + r.right) / 2), sy = ay < r.top ? r.top : (ay > r.bottom ? r.bottom : r.bottom);
+      termSvg.innerHTML = '<line x1="' + sx + '" y1="' + sy + '" x2="' + ax + '" y2="' + ay + '"/><circle cx="' + ax + '" cy="' + ay + '" r="9"/>';
+    }
+  }
+}
+$('#panel').addEventListener('scroll', req, { passive: true });
+window.addEventListener('scroll', req, { passive: true });
+
+/* ----- guided tour (student-paced, never auto-advances) ----- */
+function startTour() { UI.tour.active = true; UI.tour.i = 0; hideCard(); showStep(); }
+function showStep() {
+  const steps = UI.cur.tour(), s = steps[UI.tour.i];
+  if (s.action) s.action();
+  UI.tour.focus = s.focus; UI.hover = null;
+  $('#tourStep').textContent = 'Step ' + (UI.tour.i + 1) + ' of ' + steps.length;
+  $('#tourText').textContent = s.text;
+  $('#tourPrev').disabled = UI.tour.i === 0;
+  $('#tourNext').textContent = UI.tour.i === steps.length - 1 ? 'Finish — N' : 'Next — N';
+  $('#tourCard').hidden = false;
+  applyFocus();
+}
+function tourNext() { if (!UI.tour.active) { startTour(); return; } if (UI.tour.i < UI.cur.tour().length - 1) { UI.tour.i++; showStep(); } else endTour(); }
+function tourPrev() { if (UI.tour.active && UI.tour.i > 0) { UI.tour.i--; showStep(); } }
+function endTour(silent) { if (!UI.tour.active && silent) { $('#tourCard').hidden = true; return; } UI.tour.active = false; UI.tour.focus = null; $('#tourCard').hidden = true; if (!silent) applyFocus(); }
+$('#tourBtn').addEventListener('click', startTour);
+$('#tourNext').addEventListener('click', tourNext);
+$('#tourPrev').addEventListener('click', tourPrev);
+$('#tourClose').addEventListener('click', () => endTour());
+
+/* ----- play / pause, reduced motion, view mode ----- */
+function updatePlayUI() {
+  const pb = $('#playBtn'), sb = $('#stepBtn'), anim = !!(UI.cur && UI.cur.hasAnim);
+  pb.hidden = reduceMotion; sb.hidden = !reduceMotion;
+  pb.disabled = !anim; sb.disabled = !anim;
+  pb.textContent = state.playing ? 'Pause' : 'Play';
+  pb.setAttribute('aria-pressed', String(state.playing));
+  pb.title = sb.title = anim ? '' : 'Nothing moves in this module';
+}
+function setPlaying(v) { state.playing = v && !reduceMotion; if (state.playing && UI.cur && UI.cur.onPlay) UI.cur.onPlay(); updatePlayUI(); }
+function stepOnce() { if (UI.cur && UI.cur.step) { UI.cur.step(); req(); } }
+UI.setPlaying = setPlaying; UI.activate = activate; UI.applyFocus = applyFocus;
+$('#playBtn').addEventListener('click', () => setPlaying(!state.playing));
+$('#stepBtn').addEventListener('click', stepOnce);
+const onReduce = () => { reduceMotion = mqReduce.matches; if (reduceMotion) state.playing = false; updatePlayUI(); };
+if (mqReduce.addEventListener) mqReduce.addEventListener('change', onReduce); else if (mqReduce.addListener) mqReduce.addListener(onReduce);
+$('#viewBtn').addEventListener('click', () => {
+  state.view = state.view === 'arrows' ? 'lines' : 'arrows';
+  const b = $('#viewBtn');
+  b.textContent = state.view === 'arrows' ? 'Field lines' : 'Arrow grid';
+  b.setAttribute('aria-pressed', String(state.view === 'lines'));
+  MODS.forEach(m => { if (m.built) m.mark(3); });
+});
+$('#camBtn').addEventListener('click', () => setPreset(UI.cur.preset));
+
+/* ----- picking and dragging (hand-written raycasting) ----- */
+const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.08;
+const ndc = new THREE.Vector2(), dragPlane = new THREE.Plane(), dragOff = V3();
+function visibleChain(o) { while (o) { if (!o.visible) return false; o = o.parent; } return true; }
+function setRay(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pick(cx, cy) {
+  setRay(cx, cy);
+  const hits = ray.intersectObject(UI.cur.group, true);
+  let bestDrag = null, bestEl = null;
+  for (const h of hits) {
+    if (!visibleChain(h.object)) continue;
+    let o = h.object, el = null, d = null;
+    while (o) { if (!d && o.userData.drag) d = o.userData.drag; if (!el && o.userData.elId) el = o.userData.elId; o = o.parent; }
+    if (d && (!bestDrag || d.pri < bestDrag.drag.pri)) bestDrag = { el: d.elId, drag: d };
+    if (el && !bestEl) bestEl = { el: el };
+  }
+  return bestDrag || bestEl;
+}
+function selectDrag(d, quiet) {
+  UI.sel = d; UI.selIdx = d && UI.cur ? UI.cur.drags.indexOf(d) : -1;
+  if (d && d.onSelect) d.onSelect();
+  if (!quiet) { if (d && !UI.tour.active) UI.pinned = d.elId; applyFocus(); }
+}
+function startDrag(d) {
+  UI.drag = d; d.dragging = true;
+  const pos = d.get(), n = d.plane ? d.plane.clone() : camera.getWorldDirection(V3()).negate();
+  dragPlane.setFromNormalAndCoplanarPoint(n, pos);
+  const ip = V3();
+  if (ray.ray.intersectPlane(dragPlane, ip)) dragOff.subVectors(ip, pos); else dragOff.set(0, 0, 0);
+  selectDrag(d);
+}
+function dragTo(cx, cy) { setRay(cx, cy); const ip = V3(); if (ray.ray.intersectPlane(dragPlane, ip)) { ip.sub(dragOff); UI.drag.set(ip); req(); } }
+function endDrag() { const d = UI.drag; if (d) { d.dragging = false; if (d.end) d.end(); } UI.drag = null; }
+function clickHit(hit) {
+  if (hit && hit.el) {
+    if (!UI.tour.active) UI.pinned = hit.el;
+    applyFocus(); showCard(hit.el);
+  } else { hideCard(); if (!UI.tour.active) { UI.pinned = null; selectDrag(null); } applyFocus(); }
+}
+const ptrs = new Map(); let gesture = null;
+const pinchDist = () => { const p = [...ptrs.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; };
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  sceneWrap.focus({ preventScroll: true });
+  if (ptrs.size === 1) {
+    const hit = pick(e.clientX, e.clientY);
+    gesture = { type: 'rotate', sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, hit: hit, moved: false };
+    if (hit && hit.drag) { gesture.type = 'drag'; startDrag(hit.drag); }
+  } else if (ptrs.size === 2) {
+    if (gesture && gesture.type === 'drag') endDrag();
+    gesture = { type: 'pinch', d: pinchDist(), moved: true };
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gesture) return;
+  if (gesture.type === 'pinch') { if (ptrs.size === 2) { const d = pinchDist(); zoomBy(gesture.d / d); gesture.d = d; } return; }
+  const dx = e.clientX - gesture.lx, dy = e.clientY - gesture.ly;
+  gesture.lx = e.clientX; gesture.ly = e.clientY;
+  if (Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) > 5) gesture.moved = true;
+  if (!gesture.moved) return;
+  if (gesture.type === 'drag') dragTo(e.clientX, e.clientY); else rotateBy(dx * 0.008, dy * 0.008);
+});
+function pointerEnd(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (gesture) {
+    if (gesture.type === 'drag') endDrag();
+    if (!gesture.moved && gesture.type !== 'pinch') clickHit(gesture.hit);
+  }
+  if (ptrs.size === 1) { const p = [...ptrs.values()][0]; gesture = { type: 'rotate', sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: true }; }
+  else if (ptrs.size === 0) gesture = null;
+}
+canvas.addEventListener('pointerup', pointerEnd);
+canvas.addEventListener('pointercancel', pointerEnd);
+canvas.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+
+/* ----- keyboard ----- */
+function nudge(dx, dy, dz) {
+  const d = UI.sel; if (!d) return;
+  const q = camera.quaternion, right = V3(1, 0, 0).applyQuaternion(q), up = V3(0, 1, 0).applyQuaternion(q), fwd = V3(0, 0, -1).applyQuaternion(q);
+  const delta = V3().addScaledVector(right, dx).addScaledVector(up, dy).addScaledVector(fwd, dz).multiplyScalar(0.15);
+  if (d.plane) {   // constrained objects: project onto their plane; if the view looks along it, map up/down to depth
+    delta.addScaledVector(d.plane, -delta.dot(d.plane));
+    if (delta.lengthSq() < 1e-6) { delta.set(0, 0, 0).addScaledVector(right, dx).addScaledVector(fwd, dy).multiplyScalar(0.15); delta.addScaledVector(d.plane, -delta.dot(d.plane)); }
+  }
+  d.set(d.get().add(delta)); if (d.end) d.end(); req();
+}
+/* ----- numbered sections: 1 Start here, 2 Simulator, 3 Physics, 4 Assessment, 5 Help ----- */
+const VIEWS = ['start', 'sim', 'physics', 'quiz', 'help'];
+let curView = 'start';
+function showView(v, quiet) {
+  curView = v;
+  VIEWS.forEach(n => { $('#view-' + n).hidden = n !== v; });
+  document.querySelectorAll('#viewsNav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  if (v === 'sim') { resize(); if (!showView.seen && UI.cur) { showView.seen = true; setPreset(UI.cur.preset); } req(); if (!quiet) sceneWrap.focus({ preventScroll: true }); }
+  else { termSvg.innerHTML = ''; const h = $('#view-' + v + ' h2'); if (h && !quiet) h.focus({ preventScroll: true }); }
+}
+document.querySelectorAll('#viewsNav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+$('#viewsNav').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const bs = [...document.querySelectorAll('#viewsNav button')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+  bs[j].focus(); showView(bs[j].dataset.view, true);
+});
+buildQuiz();
+$('#quizRetry').addEventListener('click', () => { buildQuiz(); $('#view-quiz h2').focus(); $('#view-quiz .page').scrollTop = 0; });
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { showView('sim'); activate(MODS[+b.dataset.open]); }));
+document.addEventListener('keydown', e => {
+  if (curView !== 'sim') return;   // scene shortcuts only act while the Simulator is shown
+  const t = e.target, tag = t.tagName, isRange = tag === 'INPUT' && t.type === 'range';
+  const inField = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  const isBtn = tag === 'BUTTON' || tag === 'SUMMARY' || (t.classList && t.classList.contains('term')) || (tag === 'INPUT' && (t.type === 'radio' || t.type === 'checkbox'));
+  const k = e.key;
+  if (k === 'Tab' && t === sceneWrap && UI.cur) {
+    const d = UI.cur.drags; if (!d.length) return;
+    let i = UI.selIdx < 0 ? (e.shiftKey ? d.length - 1 : 0) : UI.selIdx + (e.shiftKey ? -1 : 1);
+    if (i < 0 || i >= d.length) { selectDrag(null); return; }
+    e.preventDefault(); selectDrag(d[i]);
+    announce((d[i].name || 'Object') + ' selected. Use Shift with the arrow keys to move it and Enter to show its card.');
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-5]$/.test(k) && !(inField && !isRange && !isBtn)) { e.preventDefault(); activate(tabModule(+k - 1)); return; }
+  if ((k === 'n' || k === 'N') && !inField) { e.preventDefault(); tourNext(); return; }
+  if ((k === 'p' || k === 'P') && !inField) { e.preventDefault(); tourPrev(); return; }
+  if (k === ' ' && !inField && !isBtn) { e.preventDefault(); if (reduceMotion) stepOnce(); else if (UI.cur.hasAnim) setPlaying(!state.playing); return; }
+  if ((k === '+' || k === '=') && !inField) { e.preventDefault(); zoomBy(0.88); return; }
+  if ((k === '-' || k === '_' || k === '−') && !inField) { e.preventDefault(); zoomBy(1.14); return; }
+  if (k === 'Escape') { if (!$('#infoCard').hidden) hideCard(); else if (UI.tour.active) endTour(); else { UI.pinned = null; selectDrag(null); } return; }
+  if (k === 'Enter' && t === sceneWrap && UI.sel) { e.preventDefault(); showCard(UI.sel.elId); return; }
+  if (isRange || (inField && !isBtn)) return;
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  if (arrows[k]) {
+    if (t.getAttribute && t.getAttribute('role') === 'tab') return;
+    e.preventDefault();
+    if (e.shiftKey && UI.sel) nudge(arrows[k][0], arrows[k][1], 0);
+    else rotateBy(arrows[k][0] * 0.08, -arrows[k][1] * 0.06);
+    return;
+  }
+  if ((k === 'PageUp' || k === 'PageDown') && e.shiftKey && UI.sel) { e.preventDefault(); nudge(0, 0, k === 'PageUp' ? 1 : -1); }
+});
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => activate(tabModule(+b.dataset.tab))));
+$('#tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const bs = [...document.querySelectorAll('#tabs button')], i = bs.indexOf(document.activeElement); if (i < 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+  bs[j].focus(); activate(tabModule(j));
+});
+
+$('#startBtn').addEventListener('click', () => showView('sim'));
+if (SMALL) $('#legendDetails').open = false;
+
+/* ----- render loop: recompute only what changed, render only when needed ----- */
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const m = UI.cur;
+  if (m) {
+    if (state.playing && !reduceMotion && m.tick) m.tick(dt);
+    if (m.update) m.update(dt);
+    if (m.dirty) { const lv = m.dirty; m.dirty = 0; m.recompute(lv); }
+  }
+  if (needsRender && curView === 'sim') { needsRender = false; renderer.render(scene, camera); updateOverlays(); }
+  requestAnimationFrame(frame);
+}
+resize();
+activate(MODS[0]);
+showView('start', true);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
